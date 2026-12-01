@@ -1,0 +1,900 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Korau Road build costs</title><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style id="css">
+/* VOICE: a site-office cost board — calm, exact, money first.
+   IDEA: the builder's payment schedule turned into a live site board you can push numbers around on.
+   PICTURE: one big forecast figure over a hi-vis progress strip; category bars and a cumulative cash curve.
+   COLOUR and TYPE: charcoal site-hoarding field, white, hi-vis yellow accent, burnt orange only for overruns; Archivo + Inter.
+   LAYOUT: dark hero band with figures, then charts side by side, attention list, editable schedule, variations, claims & settings. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111312);--ink:light-dark(#1b1d1c,#eceeea);--mute:light-dark(#5b605d,#a2a7a3);--rule:light-dark(#e3e5e1,#2b2f2c);--card:light-dark(#f5f5f2,#191c1a);--field:#1f2427;--hv:#f5c518;--paid:light-dark(#2b3034,#dfe2de);--rem:light-dark(#d7dad3,#3b403c);--over:#d9481c;--pend:light-dark(#f8e7a0,#6b5a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,Inter,sans-serif;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--field);color:#f3f4f1}
+.hero h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0}
+.hero .sub{color:#b9bdb8;margin:6px 0 22px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:end}
+.big{font-size:clamp(44px,7vw,80px);font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.lbl{font-size:13px;color:#b9bdb8}
+.delta{margin-top:8px;font-weight:600}.delta b{color:var(--hv)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+.stat .v{font:700 26px/1.1 Archivo,sans-serif;white-space:nowrap}.stat .n{font-size:13px;color:#b9bdb8}
+.strip{display:flex;height:22px;margin:28px 0 8px;background:#3a4044;border-radius:3px;overflow:hidden}
+.strip i{display:block;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#cfd2cd}.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #4a5156;border-radius:22px;color:#f3f4f1;background:transparent;font:500 14px Inter,sans-serif;cursor:pointer}
+.hero .seg .chip[aria-pressed=true]{background:#f3f4f1;color:#1b1d1c;border-color:#f3f4f1}
+.chip[aria-pressed=true]{background:var(--hv);color:#1b1d1c;border-color:var(--hv)}
+.chip input[type=range]{width:110px;accent-color:var(--hv)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.note{font-size:13px;color:var(--mute);margin:0 0 14px}
+.cat{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.cat .t{position:relative;height:16px;background:var(--card);border-radius:2px}
+.cat .t i{position:absolute;top:0;height:100%}
+.cat .t .tick{width:2px;top:-4px;height:24px;background:var(--ink)}
+.cat .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.eta{margin-top:10px;font-size:14px}
+.att{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.att div{background:var(--card);padding:12px 14px;border-radius:4px;font-size:14px}.att b{display:block}
+.att .o{color:var(--over);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+button,.btn{min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+button.pri{background:var(--hv);border-color:var(--hv);color:#1b1d1c}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;min-height:40px;padding:0 8px}
+input.n{width:8.2em;text-align:right;font-variant-numeric:tabular-nums}
+input.t{width:100%}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#save-state{font-size:13px;color:var(--mute)}
+pre,.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.sched{min-width:900px}
+th{font-weight:600;text-align:left;font-size:13px;color:var(--mute);padding:8px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:5px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.cath td{background:var(--card);font-weight:600;padding:10px 6px;border-bottom:1px solid var(--rule)}
+tr.cath{cursor:pointer}tr.cath:hover td{background:light-dark(#ecece7,#202421)}
+.tg{display:inline-flex;align-items:center;gap:10px;min-height:40px;padding:0 4px;border:0;background:none;font:600 15px Inter,sans-serif;color:var(--ink);cursor:pointer;text-align:left}.tg::before{content:"";flex:none;border-left:7px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}.tg[aria-expanded=true]::before{transform:rotate(90deg)}.tg .cnt{font-weight:400;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.tg::before{transition:none}}
+tr.done td{color:var(--mute)}
+.code{font-size:12px;color:var(--mute);margin-right:6px}
+.mini{display:flex;align-items:center;gap:8px}.mini span{flex:1;height:6px;background:var(--card);border-radius:3px;overflow:hidden;min-width:60px}.mini i{display:block;height:100%;background:var(--paid)}.mini.over i{background:var(--over)}
+.pos{color:var(--over)}.neg{color:light-dark(#2f7a46,#7fcf97)}
+select.rate{min-height:32px;font-size:13px;padding:0 4px;margin-top:4px}
+.x{min-height:36px;padding:0 10px;background:none;border-color:transparent;color:var(--mute)}
+.add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:12px;background:var(--card);border-radius:4px}
+.add input.t{flex:1 1 220px;width:auto}
+.tips li{margin-bottom:6px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:8px}.set label{font-size:14px;display:grid;gap:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--field);color:#fff;padding:10px 16px;border-radius:4px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:900px){.hgrid,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){table{font-size:13px}.cat{grid-template-columns:7em minmax(0,1fr) 4.5em}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+.o{color:var(--over);font-weight:600}.ok{color:light-dark(#2f7a46,#7fcf97);font-weight:600}
+.upd{background:var(--card);padding-block:24px}
+.updrow{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+.ups{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center}.btn.pri{background:var(--hv);border-color:var(--hv);color:#1b1d1c}.up:focus-within{outline:3px solid var(--hv);outline-offset:1px}
+.imp{margin-top:18px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:16px 18px}
+.imp h3{font:700 18px/1.25 Archivo,sans-serif;margin:0 0 8px}.imp h4{margin:0 0 4px;font-size:15px}
+.imp ul{margin:4px 0 10px;padding-left:18px;font-size:14px}.imp p{font-size:14px;margin:4px 0}
+.impg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:10px}
+.imp select{max-width:100%;margin-top:4px;font-size:14px}
+.invf{border-top:1px solid var(--rule);padding-top:14px;margin-top:14px}.invf:first-child{border:0;margin:0;padding:0}
+.pl span{display:flex;gap:8px;align-items:center}
+input.cb{min-height:24px;width:24px;height:24px;accent-color:var(--ink)}
+#ib td:nth-child(1),#ib td:nth-child(7){white-space:nowrap}
+.upd.drag{outline:3px dashed var(--hv);outline-offset:-10px;background:light-dark(#fdf6d8,#2a2610)}
+.upd.drag h2::after{content:" — drop to add"}
+select.ap{max-width:240px}
+input.mine{border-color:var(--hv);box-shadow:inset 3px 0 0 var(--hv)}
+.top{background:var(--field);color:#f3f4f1;position:sticky;top:0;z-index:20;border-bottom:1px solid #33393d}
+.topin{display:flex;align-items:center;gap:14px;min-height:60px;padding:0 max(5vw,16px)}
+.brand{font:800 19px/1 Archivo,sans-serif;color:#fff;text-decoration:none;white-space:nowrap}
+.tabs{display:flex;gap:2px;flex:1}
+.tabs a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:6px;color:#c9cdc8;text-decoration:none;font:500 15px Inter,sans-serif;position:relative;white-space:nowrap}
+.tabs a:hover{color:#fff}
+.tabs a[aria-current=page]{background:#f3f4f1;color:#1b1d1c}
+.tabs a:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+.tabs svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tabs .sm{display:none}
+.bd{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--over);color:#fff;font:600 11px/18px Inter,sans-serif;text-align:center}
+.topact{display:flex;align-items:center;gap:8px;margin-left:auto}
+.topact button{min-height:40px;padding:0 14px;background:transparent;color:#f3f4f1;border-color:#4a5156}
+.topact button.pri{background:var(--hv);color:#1b1d1c;border-color:var(--hv)}
+#save-state{color:#b9bdb8;font-size:13px;white-space:nowrap}
+.panels{padding:0 max(5vw,16px)}.panels .imp{max-width:1240px;margin:16px auto 0}
+h1.ph{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 8px}
+.narrow{max-width:760px}
+.m-orig{display:none}
+.tdadd input[type=date]{flex:0 0 auto}.tdadd #td-who{flex:0 1 9em;width:9em}
+.tdg{font:700 15px Inter,sans-serif;margin:22px 0 6px;display:flex;gap:8px;align-items:center}.tdg span{font-weight:500;color:var(--mute);font-size:13px}.tdg.o{color:var(--over)}
+.tdl{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.td{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--rule)}
+.td>input.cb{margin-top:9px;width:26px;height:26px}
+.ghost{border-color:transparent;background:transparent;font:500 16px/1.4 Inter,sans-serif;padding:8px 6px;width:100%;resize:none;overflow:hidden;display:block;min-height:40px}
+.ghost:hover,.ghost:focus{border-color:var(--rule)}
+.isdone .ghost{text-decoration:line-through;color:var(--mute)}
+.tdmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;padding-left:6px}
+.tdmeta input{min-height:36px;flex:1 1 8em;max-width:14em}
+.tdmeta input.late{color:var(--over);border-color:var(--over)}
+body.dragging::after{content:"Drop PDFs to add them";position:fixed;inset:12px;border:3px dashed var(--hv);border-radius:12px;background:rgba(20,24,26,.6);color:#fff;display:grid;place-items:center;font:700 22px Archivo,sans-serif;z-index:60;pointer-events:none}
+@media(max-width:1100px){.tabs .lg{display:none}.tabs .sm{display:inline}}
+@media(max-width:860px){#save-state{display:none}}
+@media(max-width:700px){
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--field);border-top:1px solid #33393d;padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;gap:0}
+ .tabs a{flex:1 1 0;flex-direction:column;gap:3px;padding:6px 2px;min-height:56px;font-size:11px;justify-content:center;border-radius:8px}
+ .tabs a[aria-current=page]{background:none;color:var(--hv)}
+ .tabs .bd{position:absolute;top:3px;left:calc(50% + 6px)}
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+ .topin{min-height:52px}
+ .stat .v{font-size:22px}
+ .bar>input[type=search]{flex-basis:100%}
+ .add{flex-direction:column;align-items:stretch}.add input.n,.add select,.add button,.add input.t,.tdadd #td-who{width:100%;flex:none}
+ .sched{min-width:0}
+ .sched thead{display:none}
+ .sched tbody{display:block}
+ .sched tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"item item del" "fc cl done" "paid paid var";gap:6px 10px;padding:12px 2px;border-bottom:1px solid var(--rule)}
+ .sched td{display:block;border:0;padding:0}
+ .sched .c-item{grid-area:item}.sched .c-fc{grid-area:fc;text-align:left}.sched .c-cl{grid-area:cl;text-align:left}.sched .c-done{grid-area:done;align-self:end;padding-bottom:8px}.sched .c-del{grid-area:del}.sched .c-paid{grid-area:paid}.sched .c-var{grid-area:var;align-self:center}.sched .c-orig{display:none}
+ .sched tr:not(.cath) .c-fc::before,.sched tr:not(.cath) .c-cl::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}
+ .sched .c-fc input,.sched .c-cl input{width:100%}
+ .sched .m-orig{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+ .sched tr.cath{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"item fc";background:var(--card);margin-top:10px;padding:4px 10px;border-radius:4px;border:0}
+ .sched tr.cath td{background:none;border:0;padding:0}
+ .sched tr.cath td:not(.c-item):not(.c-fc){display:none}
+ .sched tr.cath .c-fc{align-self:center;text-align:right}
+ .sched .c-item input.t{width:100%!important}
+ #vb tr,#ib tr,#cb tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--rule)}
+ #vb td,#ib td,#cb td{padding:0!important;text-align:left}
+ #vb td::before,#ib td::before,#cb td::before{float:none!important;display:block;width:auto!important;margin:0!important;font-size:12px;color:var(--mute)}
+ #vb input.n,#ib input.n,#vb select,#ib select{width:100%;max-width:none}
+ #vb td:nth-child(1){grid-column:1/3;font-weight:600}#vb td:nth-child(1)::before,#vb td:nth-child(2)::before{display:none}
+ #vb td:nth-child(7),#ib td:nth-child(9),#cb td:nth-child(7){grid-column:3;grid-row:1}
+ #vb td:nth-child(2){grid-column:1/-1}#vb td:nth-child(3),#vb td:nth-child(5){grid-column:1}#vb td:nth-child(4),#vb td:nth-child(6){grid-column:2/-1}
+ #ib td:nth-child(1),#ib td:nth-child(6){grid-column:1}#ib td:nth-child(3){grid-column:2;grid-row:1}#ib td:nth-child(7){grid-column:2/-1}
+ #ib td:nth-child(2),#ib td:nth-child(4),#ib td:nth-child(5),#ib td:nth-child(8){grid-column:1/-1}
+ #cb td:nth-child(1){grid-column:1;font-weight:600}#cb td:nth-child(1)::before{display:none}#cb td:nth-child(2){grid-column:2}
+ #cb td:nth-child(3),#cb td:nth-child(5){grid-column:1}#cb td:nth-child(4),#cb td:nth-child(6){grid-column:2/-1}
+ #cb td:nth-child(7)::before{display:none}
+}
+.sb{margin:6px 0 10px;padding:14px 16px;background:var(--card);border-radius:6px}.sb h3{font:700 17px/1.25 Archivo,sans-serif;margin:0 0 4px}.sb .set{margin-top:6px}.sb .note{margin:0 0 8px}
+</style></head><body>
+<script id="state" type="application/json">{"cats":["General","Site","Structure","Enclosure","Interior","Finishes","Services","External","Monetary Allowances"],"claims":[{"name":"Claim 01","date":"2026-09-03","paid":true},{"name":"Claim 02","date":"2026-09-17","paid":true},{"name":"Claim 03","date":"2026-10-05","paid":true},{"name":"Claim 04","date":"2026-10-15","paid":true},{"name":"Claim 05","date":"2026-11-02","paid":true},{"name":"Claim 06","date":"2026-11-12","paid":true},{"name":"Claim 07","date":"2026-11-25","paid":false}],"lines":[{"id":"l0","code":"1200","name":"Site establishment and P&G","cat":"General","contract":69449.0,"forecast":69449.0,"sched":69449.0,"claims":[2575.23,2264.7,3195.58,4377.07,931.03,3136.49,3668.5],"done":false,"rate":0.1},{"id":"l1","code":"1250","name":"Scaffolding and covering","cat":"General","contract":16340.0,"forecast":16340.0,"sched":16340.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l2","code":"2110","name":"Demolition","cat":"Site","contract":15000.0,"forecast":15000.0,"sched":15000.0,"claims":[15000.0,0,0,0,0,0,0],"done":true,"rate":0.1},{"id":"l3","code":"2300","name":"Piling, underpinning and propping","cat":"Site","contract":2890.0,"forecast":2890.0,"sched":2890.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l4","code":"2500","name":"Excavation","cat":"Site","contract":75000.0,"forecast":75000.0,"sched":75000.0,"claims":[37856.36,23842.0,3041.38,3519.0,0,0,183.75],"done":false,"rate":0.05},{"id":"l5","code":"3110","name":"Formwork","cat":"Structure","contract":7496.43,"forecast":7496.43,"sched":7496.43,"claims":[0,0,3490.87,259.28,0,0,2976.12],"done":false,"rate":0.1},{"id":"l6","code":"3111","name":"Concrete footings","cat":"Structure","contract":54118.44,"forecast":54118.44,"sched":54118.44,"claims":[0,0,17265.37,3101.1,0,673.0,1075.0],"done":false,"rate":0.1},{"id":"l7","code":"3112","name":"External concrete stairs","cat":"Structure","contract":9476.0,"forecast":9476.0,"sched":9476.0,"claims":[0,0,0,516.04,0,0,0],"done":false,"rate":0.1},{"id":"l8","code":"3113","name":"Internal concrete strairs","cat":"Structure","contract":3199.0,"forecast":3199.0,"sched":3199.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l9","code":"3121","name":"Insitu concrete","cat":"Structure","contract":12991.0,"forecast":12991.0,"sched":12991.0,"claims":[9325.78,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l10","code":"3122","name":"Maxraft concrete slab system","cat":"Structure","contract":89000.0,"forecast":89000.0,"sched":89000.0,"claims":[6910.78,402.5,0,0,7094.84,48324.43,13667.45],"done":false,"rate":0.1},{"id":"l11","code":"3123","name":"Maxraft slab edging plastering","cat":"Structure","contract":9250.0,"forecast":9250.0,"sched":9250.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l12","code":"3124","name":"Maxraft underslab insulation (expol)","cat":"Structure","contract":5919.0,"forecast":5919.0,"sched":5919.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l13","code":"3124F","name":"Peter Fell coloured concrete and sealers","cat":"Structure","contract":5000.0,"forecast":5000.0,"sched":5000.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l14","code":"3125","name":"Concrete grinding polishing and finishing","cat":"Structure","contract":34625.0,"forecast":34625.0,"sched":34625.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l15","code":"3150","name":"Slab on grade","cat":"Structure","contract":11900.0,"forecast":11900.0,"sched":11900.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l16","code":"3220","name":"Concrete masonry blockwork","cat":"Structure","contract":29680.0,"forecast":29680.0,"sched":29680.0,"claims":[0,0,0,29680.0,0,0,0],"done":true,"rate":0.1},{"id":"l17","code":"3410","name":"Structural steel","cat":"Structure","contract":67185.0,"forecast":67185.0,"sched":67185.0,"claims":[0,0,0,0,0,52186.0,14999.0],"done":true,"rate":0.1},{"id":"l18","code":"3411","name":"Structural steel drawings","cat":"Structure","contract":2000.0,"forecast":2000.0,"sched":2000.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l19","code":"3800","name":"Timber framing","cat":"Structure","contract":64041.45,"forecast":64041.45,"sched":64041.45,"claims":[0,0,0,0,0,0,1307.33],"done":false,"rate":0.1},{"id":"l20","code":"3801","name":"Timber framing walls","cat":"Structure","contract":36177.9,"forecast":36177.9,"sched":36177.9,"claims":[0,0,0,0,0,0,30825.91],"done":false,"rate":0.1},{"id":"l21","code":"3802","name":"Timber framing roofs","cat":"Structure","contract":20842.8,"forecast":20842.8,"sched":20842.8,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l22","code":"3900","name":"Carpentry (labour)","cat":"Structure","contract":590000.0,"forecast":590000.0,"sched":590000.0,"claims":[12119.5,12898.5,27841.5,23924.5,13499.0,31035.0,31147.5],"done":false,"rate":0.1},{"id":"l23","code":"4131","name":"Allco volclay tanking","cat":"Enclosure","contract":16000.0,"forecast":28262.98,"sched":28262.98,"claims":[0,0,0,5222.78,23040.2,0,0],"done":true,"rate":0.1},{"id":"l24","code":"4161","name":"Damp proof membrane","cat":"Enclosure","contract":2290.0,"forecast":2290.0,"sched":2290.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l25","code":"4161","name":"Pro clima wall undewrlay","cat":"Enclosure","contract":6397.2,"forecast":6397.2,"sched":6397.2,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l26","code":"4171E","name":"Ecoply barrier RAB system","cat":"Enclosure","contract":33636.46,"forecast":33636.46,"sched":33636.46,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l27","code":"4200","name":"Hermpac vertical weatherboard wall cladding","cat":"Enclosure","contract":91500.0,"forecast":91500.0,"sched":91500.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.05},{"id":"l28","code":"4239","name":"James hardie soffits","cat":"Enclosure","contract":3321.0,"forecast":3321.0,"sched":3321.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l29","code":"4260","name":"Brick veneer cladding","cat":"Enclosure","contract":46495.53,"forecast":46495.53,"sched":46495.53,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l30","code":"4290","name":"Trim and finishing work","cat":"Enclosure","contract":21220.0,"forecast":21220.0,"sched":21220.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l31","code":"4800","name":"Roofing","cat":"Enclosure","contract":61947.32,"forecast":61947.32,"sched":61947.32,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.05},{"id":"l32","code":"4520","name":"APL aluminiumwindows and doors","cat":"Enclosure","contract":128104.01,"forecast":128104.01,"sched":128104.01,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.05},{"id":"l33","code":"4555","name":"Garage door","cat":"Enclosure","contract":11322.0,"forecast":11322.0,"sched":11322.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l34","code":"4554","name":"Velux opening and fixed skylights","cat":"Enclosure","contract":21010.0,"forecast":8000,"sched":21010.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l35","code":"4610","name":"Glazing - shower doors / screens","cat":"Enclosure","contract":2747.0,"forecast":2747.0,"sched":2747.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l36","code":"4614","name":"Juralco glass balustrades (internal)","cat":"Enclosure","contract":3300.0,"forecast":3300.0,"sched":3300.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l37","code":"4614","name":"Juralco glass balustrades (external)","cat":"Enclosure","contract":21900.0,"forecast":21900.0,"sched":21900.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l38","code":"4710E","name":"Earthwool insulation","cat":"Enclosure","contract":34230.84,"forecast":34230.84,"sched":34230.84,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l39","code":"4821","name":"Flashings","cat":"Enclosure","contract":12000.0,"forecast":12000.0,"sched":12000.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l40","code":"5113","name":"GIB plastewrboard linings","cat":"Interior","contract":41556.7,"forecast":41556.7,"sched":41556.7,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l41","code":"5114","name":"West area substrates and lining","cat":"Interior","contract":3112.0,"forecast":3112.0,"sched":3112.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l42","code":"5210","name":"Villa soffit","cat":"Interior","contract":4500.0,"forecast":4500.0,"sched":4500.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l43","code":"5150","name":"Trim and finishing work","cat":"Interior","contract":9388.38,"forecast":9388.38,"sched":9388.38,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l44","code":"5231","name":"Interior doors and windows","cat":"Interior","contract":5832.0,"forecast":5832.0,"sched":5832.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l45","code":"5231C","name":"Cavity sliders","cat":"Interior","contract":15516.0,"forecast":15516.0,"sched":15516.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l46","code":"543E","name":"Ecoply plywood flooring substrate","cat":"Interior","contract":3333.0,"forecast":3333.0,"sched":3333.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l47","code":"5538VH","name":"Vanda blinds and curtain track system","cat":"Interior","contract":1993.0,"forecast":1993.0,"sched":1993.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l48","code":"5521","name":"Interior door hardware","cat":"Interior","contract":3977.38,"forecast":3977.38,"sched":3977.38,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l49","code":"5574","name":"Stairs handrails and balustrades","cat":"Interior","contract":7800.0,"forecast":7800.0,"sched":7800.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l50","code":"6200","name":"Tiling","cat":"Finishes","contract":15778.5,"forecast":15778.5,"sched":15778.5,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l51","code":"6221A","name":"Ardex waterproofing and underlays + screed","cat":"Finishes","contract":8574.45,"forecast":8574.45,"sched":8574.45,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l52","code":"6310","name":"Overlay flooring timber stairs","cat":"Finishes","contract":4500.0,"forecast":4500.0,"sched":4500.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l53","code":"6511","name":"Carpet and underlay","cat":"Finishes","contract":15727.17,"forecast":15727.17,"sched":15727.17,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l54","code":"6700R","name":"Painting interior","cat":"Finishes","contract":38867.47,"forecast":38867.47,"sched":38867.47,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l55","code":"6700","name":"Painting exterior","cat":"Finishes","contract":27323.5,"forecast":27323.5,"sched":27323.5,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l56","code":"7120","name":"Plumbing","cat":"Services","contract":3500.0,"forecast":3500.0,"sched":3500.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l57","code":"7126","name":"Rinnai hot water system","cat":"Services","contract":4494.0,"forecast":4494.0,"sched":4494.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l58","code":"7151","name":"Sanitaryware and tapware","cat":"Services","contract":1512.0,"forecast":1512.0,"sched":1512.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l59","code":"7200","name":"Gasftting and netywork utility","cat":"Services","contract":12819.17,"forecast":12819.17,"sched":12819.17,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l60","code":"7352","name":"Type 1 domestic smoke alarm","cat":"Services","contract":1255.0,"forecast":1255.0,"sched":1255.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l61","code":"7421","name":"Sanitary plumbing","cat":"Services","contract":35383.0,"forecast":35383.0,"sched":35383.0,"claims":[0,0,0,0,0,0,11887.42],"done":false,"rate":0.1},{"id":"l62","code":"7411RI","name":"Roofing industries metal rainwater system","cat":"Services","contract":8674.45,"forecast":8674.45,"sched":8674.45,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l63","code":"7421AI","name":"Allproof interior floor waste system","cat":"Services","contract":1000.0,"forecast":1000.0,"sched":1000.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l64","code":"7451","name":"Storm and ground water drainage","cat":"Services","contract":27260.0,"forecast":27260.0,"sched":27260.0,"claims":[0,0,0,0,700.0,0,6299.11],"done":false,"rate":0.1},{"id":"l65","code":"7461","name":"Foul water drainage","cat":"Services","contract":6370.0,"forecast":6299.11,"sched":6299.11,"claims":[0,0,0,0,0,0,6299.11],"done":true,"rate":0.1},{"id":"l66","code":"7552","name":"Warm up underfloor heating","cat":"Services","contract":3282.0,"forecast":3282.0,"sched":3282.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l67","code":"7556","name":"Escea fireplace","cat":"Services","contract":13495.0,"forecast":13495.0,"sched":13495.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l68","code":"7600","name":"Ventilation and airconditioning","cat":"Services","contract":1800.0,"forecast":1800.0,"sched":1800.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l69","code":"7550","name":"Electrical","cat":"Services","contract":47132.82,"forecast":47132.82,"sched":47132.82,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0},{"id":"l70","code":"8200","name":"Pavement driveways and preperation","cat":"External","contract":22020.0,"forecast":22020.0,"sched":22020.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l71","code":"8310","name":"Soft landscaping - topsoil to grass area","cat":"External","contract":7500.0,"forecast":7500.0,"sched":7500.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l72","code":"8400","name":"Hard landscaping","cat":"External","contract":1500.0,"forecast":1500.0,"sched":1500.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l73","code":"8500","name":"Pool","cat":"External","contract":103200.0,"forecast":103200.0,"sched":103200.0,"claims":[7927.49,17002.35,13022.29,7857.5,0,0,0],"done":false,"rate":0.1},{"id":"l74","code":"8600","name":"Pool pump","cat":"External","contract":5000.0,"forecast":5000.0,"sched":5000.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l75","code":"8700","name":"Boundary timber fencing","cat":"External","contract":20000.0,"forecast":20000.0,"sched":20000.0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l76","code":"PS01","name":"EV charger","cat":"Monetary Allowances","contract":0,"forecast":0,"sched":0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l77","code":"PS02","name":"Alarm","cat":"Monetary Allowances","contract":0,"forecast":0,"sched":0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l78","code":"PS03","name":"Air conditioning","cat":"Monetary Allowances","contract":0,"forecast":0,"sched":0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"l79","code":"PS04","name":"External handrail","cat":"Monetary Allowances","contract":0,"forecast":0,"sched":0,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1},{"id":"xocludl","code":"N01","name":"Kitchen","cat":"Interior","contract":0,"forecast":100000,"sched":100000,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0},{"id":"1qt2fyg","code":"N02","name":"Landscaping","cat":"External","contract":0,"forecast":20000,"sched":20000,"claims":[0,0,0,0,0,0,0],"done":false,"rate":0.1}],"vars":[{"id":"v0","code":"V01","name":"Surveying tree location & boundaries","amount":1175.0,"status":"Approved","claims":[1175.0,0,0,0,0,0,0]},{"id":"v1","code":"V02","name":"Earthworks (rockbreaking)","amount":0.0,"status":"Approved","claims":[0,0,0,0,0,0,0]},{"id":"v2","code":"V04","name":"Additional demolitions from house movers","amount":1083.44,"status":"Approved","claims":[1083.44,0,0,0,0,0,0]},{"id":"v3","code":"V05","name":"Additional blockwork require to garage wall","amount":1120.0,"status":"Approved","claims":[0,0,0,1120.0,0,0,0]},{"id":"v4","code":"V06","name":"Backfilling instead of polyrock (incl. $7927.5 labour)","amount":24692.91,"status":"Approved","claims":[0,0,0,0,22262.91,2430.0,0]},{"id":"v5","code":"V07","name":"Shed work (incl. $1235 labour)","amount":6515.25,"status":"Approved","claims":[0,0,0,0,2685.25,3830.0,0]},{"id":"v6","code":"V08","name":"Additional earthworks","amount":23110.9,"status":"Approved","claims":[0,0,0,0,23110.9,0,0]},{"id":"v7","code":"V09","name":"Additional waterproofing for larger footings","amount":2729.62,"status":"Approved","claims":[0,0,0,0,2729.62,0,0]},{"id":"v8","code":"V10","name":"Additional waterproofing for pipe penetrations","amount":745.0,"status":"Approved","claims":[0,0,0,0,745.0,0,0]},{"id":"v9","code":"V11","name":"Additional waterstop Rx102 at junction","amount":1324.05,"status":"Approved","claims":[0,0,0,0,1324.05,0,0]}],"invoices":[{"id":"xpgdcv6","supplier":"OHM Electrical","number":"OHM3033","date":"2026-11-28","due":"2026-12-20","desc":"Victor Scelly - 02 Nov 2026 2h 0m","cat":"Services","line":"l69","ex":3002.4,"gst":450.38,"paid":true,"paidDate":"2026-12-01"},{"id":"uh0oyan","supplier":"CLC Consulting Group Ltd","number":"53704","date":"2026-10-31","due":"2026-11-17","desc":"ST Site Inspections & Reporting","cat":"Consultants & fees","line":"","ex":3238.5,"gst":485.78,"paid":true,"paidDate":"2026-12-01"},{"id":"c4vg6jc","supplier":"OHM Electrical","number":"OHM3012","date":"2026-10-30","due":"2026-11-20","desc":"Victor Scelly - 17 Sep 2026 1h 0m","cat":"Consultants & fees","line":"l69","ex":3160.68,"gst":474.15,"paid":true,"paidDate":"2026-11-20"}],"settings":{"gst":15,"rate":10,"varRate":10,"adj":-13847.67,"cont":0,"incPending":true,"incIdeas":false,"basis":"inc"}}</script>
+<div id="shell">
+<header class="top"><div class="topin">
+ <a class="brand" href="#dashboard">Korau Road</a>
+ <nav class="tabs" aria-label="Sections">
+  <a href="#dashboard" data-go="dashboard"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="8" rx="1"/><rect x="11.5" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="13" width="6" height="4.5" rx="1"/><rect x="11.5" y="10" width="6" height="7.5" rx="1"/></svg><span class="lg">Dashboard</span><span class="sm">Dashboard</span></a>
+  <a href="#schedule" data-go="schedule"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h10"/><circle cx="3.5" cy="5" r="1"/><circle cx="3.5" cy="10" r="1"/><circle cx="3.5" cy="15" r="1"/></svg><span class="lg">Cost schedule</span><span class="sm">Schedule</span></a>
+  <a href="#variations" data-go="variations"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M8 11h5M10.5 8.5v5"/></svg><span class="lg">Variations &amp; invoices</span><span class="sm">Variations</span></a>
+  <a href="#claims" data-go="claims"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 2.5h11v15l-2-1.3-1.8 1.3-1.7-1.3-1.7 1.3-1.8-1.3-2 1.3z"/><path d="M7.5 7h5M7.5 10.5h5"/></svg><span class="lg">Claims</span><span class="sm">Claims</span><b class="bd" id="bd-claims" hidden></b></a>
+  <a href="#todo" data-go="todo"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3"/><path d="M6.5 10.2l2.4 2.4 4.8-5"/></svg><span class="lg">To do</span><span class="sm">To do</span><b class="bd" id="bd-todo" hidden></b></a>
+ </nav>
+ <div class="topact"><span id="save-state"></span><button data-act="undo" id="undo">Undo</button><button class="pri" data-act="save" id="save">Save</button></div>
+</div></header>
+
+<div class="panels"><div id="imp" class="imp" hidden></div><div id="invq" class="imp" hidden></div></div>
+
+<div class="page" data-page="dashboard" hidden>
+<section class="band hero"><div class="wrap">
+ <h1 id="title">15 Korau Road — build costs</h1>
+ <p class="sub" id="sub"></p>
+ <div class="hgrid">
+  <div><div class="lbl" id="f-lbl">Forecast final cost</div><div class="big" id="f-big"></div><div class="delta" id="f-delta"></div></div>
+  <div class="stats" id="stats"></div>
+ </div>
+ <div class="strip" id="strip"></div>
+ <div class="key" id="key"></div>
+ <div class="chips">
+  <div class="seg" role="group" aria-label="GST basis"><button class="chip" data-act="basis" data-v="inc" style="border-radius:22px 0 0 22px">Incl. GST</button><button class="chip" data-act="basis" data-v="ex" style="border-radius:0 22px 22px 0">Excl. GST</button></div>
+  <button class="chip" data-act="tog" data-v="incPending" id="c-pend">Include pending variations</button>
+  <button class="chip" data-act="tog" data-v="incIdeas" id="c-idea">Include ideas</button>
+  <label class="chip">Contingency <input type="range" min="0" max="20" step="1" id="cont-r"> <span id="cont-v"></span></label>
+ </div>
+</div></section>
+
+<section class="band upd" id="dropzone"><div class="wrap">
+ <div class="updrow">
+  <div><h2>Add a new schedule or invoice</h2><p class="note" style="margin:0">Drag PDFs anywhere onto this page, or use the buttons. Payment schedules update claims, forecasts and variations; anything else is read as an invoice.</p></div>
+  <div class="ups">
+   <label class="btn pri up">Upload payment schedule<input type="file" accept="application/pdf,.pdf" id="up-sched" hidden></label>
+   <label class="btn up">Upload invoice<input type="file" accept="application/pdf,.pdf" id="up-inv" multiple hidden></label>
+  </div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+ <div><h2>Where the money goes</h2><p class="note">Forecast by stage. Dark = paid, light = still to pay, orange = over the original estimate, black tick = original contract.</p><div id="cats"></div></div>
+ <div><h2>Paid so far, and where it lands</h2><p class="note">Cumulative payments (builder's claims after retentions, plus paid invoices), with the forecast final cost and the original contract.</p><div class="fig"><svg id="cum" role="img" aria-label="Cumulative payments over time"></svg></div><div class="eta" id="eta"></div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap"><h2>Needs a look</h2><p class="note">Bills awaiting payment, to-dos coming due, items over their original estimate, and items nearly spent but not marked done.</p><div class="att" id="att"></div></div></section>
+</div>
+
+<div class="page" data-page="schedule" hidden>
+<section class="band"><div class="wrap">
+ <h1 class="ph">Cost schedule</h1>
+ <p class="note">Trade amounts are ex margin and ex GST, the same basis as the builder's schedule. Change the forecast for any line to see the effect straight away. "This claim" edits the latest claim.</p>
+ <div class="bar">
+  <input type="search" class="t" id="q" placeholder="Search items" style="flex:1 1 200px;width:auto" aria-label="Search items">
+  <div class="seg" role="group" aria-label="Filter"><button data-act="view" data-v="all">All</button><button data-act="view" data-v="open">Open</button><button data-act="view" data-v="done">Done</button><button data-act="view" data-v="watch">Watch</button></div>
+  <button data-act="grp-all" id="grp-all">Expand all</button>
+ </div>
+ <div class="scroll"><table class="sched"><thead><tr><th>Item</th><th class="r">Original</th><th class="r">Forecast</th><th class="r" id="th-claim">This claim</th><th>Paid to date</th><th class="r">vs original</th><th>Done</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+ <form class="add" id="add-line"><select id="al-cat" aria-label="Stage"></select><input class="t" id="al-name" placeholder="New item, e.g. Kitchen upgrade" aria-label="New item name"><input class="n" id="al-amt" inputmode="decimal" placeholder="Amount" aria-label="Amount"><button class="pri" type="submit">Add item</button></form>
+</div></section>
+</div>
+
+<div class="page" data-page="variations" hidden>
+<section class="band"><div class="wrap">
+ <h1 class="ph">Variations</h1>
+ <p class="note">Approved variations always count. Use Pending for quotes you're waiting on and Idea for things you're weighing up, then flip the toggles on the dashboard to see the impact. Ones you add here get a Y code so they never clash with the builder's V numbers.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Code</th><th>Description</th><th class="r">Amount</th><th>Status</th><th class="r" id="th-vclaim">This claim</th><th class="r">Paid</th><th></th></tr></thead><tbody id="vb"></tbody></table></div>
+ <form class="add" id="add-var"><input class="t" id="av-name" placeholder="e.g. Upgrade to engineered oak flooring" aria-label="Variation description"><input class="n" id="av-amt" inputmode="decimal" placeholder="Amount" aria-label="Amount"><select id="av-st" aria-label="Status"><option>Pending</option><option>Idea</option><option>Approved</option></select><button class="pri" type="submit">Add variation</button></form>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Other invoices</h2>
+ <p class="note">Costs outside the builder's claims — engineers, council, consultants, suppliers you pay directly. Apply one to a schedule line to take it out of that line's budget, or leave it as additional. Tick Paid when you've paid one.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Supplier</th><th>Invoice</th><th>Description</th><th>Applies to</th><th class="r">Total incl. GST</th><th>Due</th><th>Paid</th><th></th></tr></thead><tbody id="ib"></tbody></table></div>
+ <div class="bar"><label class="btn pri up">Upload invoice<input type="file" accept="application/pdf,.pdf" id="up-inv2" multiple hidden></label><button data-act="inv-manual">Add an invoice by hand</button></div>
+</div></section>
+</div>
+
+<div class="page" data-page="claims" hidden>
+<section class="band"><div class="wrap">
+ <h1 class="ph">Builder's claims</h1><p class="note">Retentions follow the contract (10% of the first $200k, 5% of the next $800k, 1.75% above $1m) and are still owed to the builder. Untick Paid for a claim you haven't paid yet.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Claim</th><th>Date</th><th class="r">Trades + variations</th><th class="r">Incl. margin</th><th class="r">Retention held</th><th class="r" id="th-pay">Payment incl. GST</th><th>Paid</th></tr></thead><tbody id="cb"></tbody></table></div>
+ <form class="add" id="add-claim"><label for="nc-date" style="font-size:14px">Or start the next claim by hand</label><input type="date" id="nc-date"><button type="submit" id="nc-btn">Start claim</button></form>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap cols">
+ <div><h2>Settings</h2>
+  <div class="set">
+   <label>GST % <input class="n" id="s-gst" data-s="gst"></label>
+   <label>Default builder margin % <input class="n" id="s-rate" data-s="rate"></label>
+   <label>Margin on variations % <input class="n" id="s-varRate" data-s="varRate"></label>
+   <label>Margin adjustment $ <input class="n" id="s-adj" data-s="adj"></label>
+  </div>
+  <p class="note" style="margin-top:12px">The schedule charges 5% (not 10%) on some "agreed items" it doesn't list by line. Set those items to 5% in the cost schedule; the margin adjustment covers any you haven't identified so the totals match the builder's.</p>
+ </div>
+ <div><h2>Data and sharing</h2>
+  <p class="note" id="data-note"></p>
+  <div id="sb" class="sb"></div>
+  <div class="bar"><button data-act="export-html">Download page (.html)</button><button data-act="export-json">Export data (.json)</button><label class="btn up">Import data<input type="file" accept="application/json,.json" id="imp-json" hidden></label><button data-act="csv">Download CSV</button></div>
+  <h2 style="margin-top:24px">Keeping on top of the build</h2><ul class="tips">
+   <li>Keep a contingency of 5–10% of what's left to pay; the slider on the dashboard shows what that does to the final figure.</li>
+   <li>Retentions aren't savings: they're paid out at completion and the end of the defects period, so they're counted in "still to pay".</li>
+   <li>Ask for a quote before approving any variation, and log it as Pending the day you hear about it.</li>
+   <li>Engineer, council and consultant invoices add up quietly. Drop each one in as it arrives.</li>
+  </ul>
+ </div>
+</div></section>
+</div>
+
+<div class="page" data-page="todo" hidden>
+<section class="band"><div class="wrap narrow">
+ <h1 class="ph">To do</h1><p class="note" id="td-sum"></p>
+ <form class="add tdadd" id="add-todo"><input class="t" id="td-text" placeholder="Add a task, e.g. Choose ensuite tiles" aria-label="New task"><input type="date" id="td-due" aria-label="Due date"><input class="t" id="td-who" list="td-people" placeholder="Who" aria-label="Who"><button class="pri" type="submit">Add</button></form>
+ <datalist id="td-people"></datalist>
+ <div class="bar"><div class="seg" role="group" aria-label="Show"><button data-act="tdv" data-v="open">Open</button><button data-act="tdv" data-v="done">Done</button><button data-act="tdv" data-v="all">All</button></div></div>
+ <div id="tdl"></div>
+</div></section>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script id="code">{
+const $=s=>document.querySelector(s);
+const SHELL=$('#shell').outerHTML,CSS=$('#css').textContent,CODE=$('#code').textContent;
+const FONT='https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap';
+const PDFV='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+let S=JSON.parse($('#state').textContent);
+const IN_CLAUDE=!!(window.claude&&window.claude.use),LSK='korau-road-costs';
+if(!IN_CLAUDE){try{const j=JSON.parse(localStorage.getItem(LSK)||'null');if(j&&j.lines&&j.claims&&(j.savedAt||0)>=(S.savedAt||0))S=j}catch(e){}}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const paidOf=x=>sum(x.claims);
+const num=v=>{const n=parseFloat(String(v).replace(/[$,\s]/g,''));return isFinite(n)?n:0};
+const money=(n,d=0)=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-NZ',{minimumFractionDigits:d,maximumFractionDigits:d});
+const signed=n=>Math.abs(n)<0.5?'±$0':(n>0?'+':'−')+'$'+Math.abs(n).toLocaleString('en-NZ',{maximumFractionDigits:0});
+const k=n=>Math.abs(n)>=1e6?'$'+(n/1e6).toFixed(2)+'m':'$'+Math.round(n/1e3)+'k';
+const ed=n=>(+n||0).toLocaleString('en-NZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fdate=s=>s?new Date(s+'T00:00').toLocaleDateString('en-NZ',{day:'numeric',month:'short',year:'numeric'}):'';
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const nid=()=>Math.random().toString(36).slice(2,9);
+const ui={q:'',view:'all',imp:null,inv:[],open:new Set(),td:'open',page:'dashboard'};
+try{for(const c of JSON.parse(localStorage.getItem('kr-open')||'[]'))ui.open.add(c)}catch(e){}
+const keepOpen=()=>{try{localStorage.setItem('kr-open',JSON.stringify([...ui.open]))}catch(e){}};
+let undo=[],dirty=false,A=null,readOnly=false,timer=null;
+
+/* migrate older saved data */
+function migrate(){
+ S.invoices=S.invoices||[];
+ for(const x of S.lines)if(x.sched==null)x.sched=x.forecast;
+ for(const c of S.claims)if(c.paid==null)c.paid=true;
+ if(!S.todos)S.todos=['Get prices for the provisional sums (EV charger, alarm, air con, external handrail)','Ask the builder which items carry 5% margin','Check the next claim against the forecasts before paying'].map(text=>({id:nid(),text,done:false,due:'',who:'',created:today(),doneAt:''}));
+}
+migrate();
+const INVCATS=()=>['Consultants & fees',...S.cats,'Other'];
+const linked=i=>!!i.line&&S.lines.some(x=>x.id===i.line);
+const linkEx=x=>sum(S.invoices.filter(i=>i.line===x.id).map(i=>i.ex));
+const linkPaid=x=>sum(S.invoices.filter(i=>i.line===x.id&&i.paid).map(i=>i.ex));
+const eff=x=>Math.max(x.forecast,paidOf(x)+linkEx(x));
+const spent=x=>paidOf(x)+linkPaid(x);
+const lineOpts=sel=>'<option value="">Additional to schedule</option>'+S.cats.map(c=>{const L=S.lines.filter(x=>x.cat===c);return L.length?`<optgroup label="${esc(c)}">${L.map(x=>`<option value="${x.id}"${x.id===sel?' selected':''}>${esc(x.code+' '+x.name)}</option>`).join('')}</optgroup>`:''}).join('');
+
+/* ---------- PDF reading ---------- */
+const AMT=/-?\$?\s?\d{1,3}(?:,\d{3})*\.\d{2}(?!\d)/g;
+const AMT1=new RegExp(AMT.source);
+const amt=s=>parseFloat(String(s).replace(/[$,\s]/g,''));
+const normName=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function rowsOf(items){
+ const pages=[...new Set(items.map(i=>i.p))].sort((a,b)=>a-b),rows=[];
+ for(const p of pages){const it=items.filter(i=>i.p===p).sort((a,b)=>a.y-b.y||a.x-b.x);let cur=null;
+  for(const i of it){if(cur&&Math.abs(i.y-cur.y)<=2)cur.items.push(i);else{cur={y:i.y,p,items:[i]};rows.push(cur)}}}
+ for(const r of rows){r.items.sort((a,b)=>a.x-b.x);r.text=r.items.map(i=>i.s).join('  ')}
+ return rows;
+}
+function parseSchedule(items){
+ const rows=rowsOf(items);
+ const heads=items.filter(i=>/^Claim\s*\d+\s+\d{1,2}\/\d{1,2}\/\d{2,4}/.test(i.s.trim())).map(i=>{const m=i.s.trim().match(/^Claim\s*(\d+)\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  const y=m[4].length===2?'20'+m[4]:m[4];return {n:+m[1],date:`${y}-${m[3].padStart(2,'0')}-${m[2].padStart(2,'0')}`,r:i.x+i.w,x:i.x}});
+ const seen=new Map();for(const h of heads)if(!seen.has(h.n))seen.set(h.n,h);
+ const claims=[...seen.values()].sort((a,b)=>a.n-b.n);
+ if(!claims.length)throw new Error('No "Claim NN dd/mm/yy" column headings found — is this a payment schedule?');
+ const find=re=>{const i=items.find(i=>re.test(i.s));return i?i.x:null};
+ const lastR=Math.max(...claims.map(c=>c.r)),firstX=Math.min(...claims.map(c=>c.x));
+ const xPct=find(/^percentage/i)??Infinity,xAdj=find(/^adjusted contract/i)??Infinity,xCon=find(/^original contract/i);
+ const res={claims:claims.map(c=>({n:c.n,date:c.date})),cats:[],lines:[],vars:[],totals:null};
+ let sec='trade',cat=null,prefix='';
+ for(const r of rows){
+  const t=r.text.trim();
+  if(/^Extra Items/i.test(t)){sec='var';continue}
+  if(/^Total Variations/i.test(t))break;
+  const label=r.items.filter(i=>i.x<firstX-4&&!AMT1.test(i.s)).map(i=>i.s.trim()).join(' ').trim();
+  const am=[];for(const i of r.items){const ms=i.s.match(AMT);if(!ms)continue;const m=ms[0];
+   const right=i.x+i.w*(i.s.indexOf(m)+m.length)/i.s.length;am.push({v:amt(m),x:i.x,r:right})}
+  const claimV=claims.map(()=>0),rest=[];
+  for(const a of am){if(a.r<=lastR+18){let b=0;for(let k=1;k<claims.length;k++)if(Math.abs(claims[k].r-a.r)<Math.abs(claims[b].r-a.r))b=k;claimV[b]=a.v}else rest.push(a)}
+  const done=/COMPLETED/i.test(t);
+  if(sec==='trade'){
+   if(/^Total\b/i.test(label)){res.totals=claimV;sec='gap';continue}
+   const m=label.match(/^([0-9][0-9A-Z]{2,6}|PS\d+)\s+(.+)$/);if(!m)continue;
+   if(!am.length&&/^\d000$/.test(m[1])){cat=m[2].trim();res.cats.push(cat);continue}
+   let total=null,contract=null,adj=null;
+   for(const a of rest){if(xCon!=null&&a.x<xCon-4)total=a.v;else if(a.x<Math.min(xPct,xAdj)-4)contract=a.v;else adj=a.v}
+   res.lines.push({code:m[1],name:m[2].trim(),cat,claims:claimV,contract:contract??0,adjusted:adj??contract??0,done,total});
+  }else if(sec==='var'){
+   const m=label.match(/^(V\d+)\s*(.*)$/);
+   if(!m){if(label&&!am.length)prefix=(prefix?prefix+' ':'')+label;continue}
+   const name=((prefix?prefix+' ':'')+m[2]).trim();prefix='';
+   const tot=rest.length?rest[rest.length-1].v:claimV.reduce((x,y)=>x+y,0);
+   res.vars.push({code:m[1],name,claims:claimV,amount:tot});
+  }
+ }
+ if(!res.lines.length)throw new Error('Found the claim columns but no cost lines.');
+ res.check=res.totals?claims.map((c,k)=>Math.abs(res.lines.reduce((s,x)=>s+x.claims[k],0)-res.totals[k])<0.02):null;
+ return res;
+}
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function toISO(s){if(!s)return '';s=s.trim();let m;
+ if(m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+ if(m=s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/)){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+ if(m=s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/)){const mo=MON[m[2].toLowerCase()];if(mo)return `${m[3]}-${String(mo).padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+ if(m=s.match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/)){const mo=MON[m[1].toLowerCase()];if(mo)return `${m[3]}-${String(mo).padStart(2,'0')}-${m[2].padStart(2,'0')}`}
+ return ''}
+function parseInvoice(items){
+ const rows=rowsOf(items).map(r=>r.text);
+ const after=(re)=>{for(const t of rows){const m=t.match(re);if(m)return m[1].trim()}return ''};
+ const amts=t=>(t.match(AMT)||[]).map(amt);
+ const supplier=(rows.find(t=>/\b(ltd|limited|inc|llc|pty|co\.)\b/i.test(t)&&!/mischefski/i.test(t))||rows[0]||'').split('  ')[0].trim();
+ const number=after(/invoice\s*(?:number|no\.?|#|num)\s*:?\s*([A-Z0-9][A-Z0-9\-\/]*)/i)||after(/\binv(?:oice)?[\s#:-]+([A-Z0-9-]*\d[A-Z0-9-]*)/i);
+ const date=toISO(after(/invoice\s*date\s*:?\s*(.+)/i)||after(/(?:^|\s)date\s*:?\s*(\d.+)/i));
+ const due=toISO(after(/due\s*date\s*:?\s*(.+)/i)||after(/due\s*(?:on|by)?\s*:?\s*(\d.+)/i));
+ let total=null,gst=null,ex=null;
+ for(const t of rows){const a=amts(t);if(!a.length)continue;const v=a[a.length-1];
+  if(/(total\s*(now\s*)?due|amount\s*due|balance\s*due|total\s*(incl|inc\b|including)|total\s*payable)/i.test(t))total=total??v;
+  else if(/\bgst\b/i.test(t)&&!/gst\s*(number|no|reg)/i.test(t))gst=gst??v;
+  else if(/(sub\s*-?total|invoice\s*total|total\s*(excl|ex\b|excluding))/i.test(t))ex=ex??v;}
+ const all=rows.flatMap(amts);
+ if(total==null&&ex!=null&&gst!=null)total=+(ex+gst).toFixed(2);
+ if(total==null&&all.length)total=Math.max(...all);
+ if(gst==null&&ex!=null&&total!=null)gst=+(total-ex).toFixed(2);
+ if(gst==null&&total!=null)gst=+(total*3/23).toFixed(2);
+ if(ex==null&&total!=null)ex=+(total-gst).toFixed(2);
+ const line=rows.find(t=>amts(t).length&&!/(total|gst|due|balance|subtotal)/i.test(t));
+ const desc=line?line.replace(AMT,'').replace(/\s{2,}/g,' ').trim():'';
+ return {supplier,number,date,due,desc,ex:ex??0,gst:gst??0,total:total??0};
+}
+
+let PDFJS=null;
+async function pdfItems(file){
+ if(!PDFJS){PDFJS=await import(PDFV+'pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc=PDFV+'pdf.worker.min.mjs'}
+ const doc=await PDFJS.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[];
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+  for(const it of tc.items)if(it.str&&it.str.trim())out.push({p,s:it.str,x:it.transform[4],y:vp.height-it.transform[5],w:it.width})}
+ return out;
+}
+
+/* ---------- numbers ---------- */
+const retOf=c=>Math.min(c,200000)*.1+Math.max(Math.min(c,1e6)-200000,0)*.05+Math.max(c-1e6,0)*.0175;
+function calc(){
+ const st=S.settings,g=1+st.gst/100,inc=st.basis==='inc'?g:1,vr=st.varRate/100,dr=st.rate/100;
+ const vIn=v=>v.status==='Approved'||(v.status==='Pending'&&st.incPending)||(v.status==='Idea'&&st.incIdeas);
+ const L=S.lines,V=S.vars,I=S.invoices;
+ const vAmt=v=>Math.max(v.amount,paidOf(v));
+ const remainT=sum(L.map(x=>Math.max(eff(x)-paidOf(x)-linkEx(x),0)));
+ const cont=remainT*st.cont/100;
+ const fEx=sum(L.map(x=>(eff(x)-linkEx(x))*(1+x.rate)))+st.adj+sum(V.filter(vIn).map(vAmt))*(1+vr)+cont*(1+dr);
+ const oEx=sum(L.map(x=>x.contract*(1+x.rate)))+st.adj;
+ const iv=x=>st.basis==='inc'?x.ex+x.gst:x.ex;
+ const cl=[];let run=0,rp=0;
+ S.claims.forEach((c,i)=>{const ex=sum(L.map(x=>(x.claims[i]||0)*(1+x.rate)))+sum(V.map(v=>v.claims[i]||0))*(1+vr);run+=ex;const r=retOf(run),ret=r-rp;rp=r;
+  cl.push({ex,ret,net:ex-ret,pay:(ex-ret)*inc,paid:c.paid!==false,date:c.date,cum:run})});
+ const invT=sum(I.map(iv)),invP=sum(I.filter(x=>x.paid).map(iv)),invD=invT-invP;
+ const paid=sum(cl.filter(c=>c.paid).map(c=>c.pay))+invP;
+ const awaitC=sum(cl.filter(c=>!c.paid).map(c=>c.pay));
+ const pend=sum(V.filter(v=>v.status==='Pending').map(vAmt))*(1+vr)*inc,idea=sum(V.filter(v=>v.status==='Idea').map(vAmt))*(1+vr)*inc;
+ return {inc,vr,vIn,iv,cl,f:fEx*inc+invT,o:oEx*inc,p:paid,ret:rp*inc,awaitC,invD,invT,cont:cont*(1+dr)*inc,pend,idea,varsIn:sum(V.filter(vIn).map(vAmt))*(1+vr)*inc};
+}
+
+/* ---------- hero ---------- */
+function hero(c){
+ const st=S.settings,last=S.claims.at(-1);
+ $('#sub').textContent=`Latest builder's claim: ${last.name}, ${fdate(last.date)}. All figures include builder's margin, ${st.basis==='inc'?'incl.':'excl.'} GST.`;
+ $('#f-big').textContent=money(c.f);
+ $('#f-delta').innerHTML=`<b>${esc(signed(c.f-c.o))}</b> vs original contract of ${esc(money(c.o))}${c.invT?` · includes ${esc(money(c.invT))} of other invoices`:''}`;
+ const toPay=c.f-c.p,aw=c.awaitC+c.invD;
+ const stats=[[money(c.p),`Paid to date · ${Math.round(c.p/c.f*100)}%`],[money(toPay),'Still to pay, incl. retentions'],[money(aw),aw?'Awaiting payment now':'Nothing awaiting payment'],[money(c.ret),'Retentions held — still owed']];
+ $('#stats').innerHTML=stats.map(s=>`<div class="stat"><div class="v">${esc(s[0])}</div><div class="n">${esc(s[1])}</div></div>`).join('');
+ const pendShown=(st.incPending?c.pend:0)+(st.incIdeas?c.idea:0);
+ const rest=Math.max(toPay-aw-c.ret-c.cont-pendShown,0),T=Math.max(c.f,1);
+ const seg=[['#f3f4f1',c.p,'Paid'],['#f5c518',aw,'Awaiting payment'],['#b5bab4',c.ret,'Retentions held'],['#6f767c',rest,'Committed, still to come'],['#e7d27a',pendShown,'Pending & ideas'],['#d9481c',c.cont,'Contingency']].filter(s=>s[1]>0.5);
+ $('#strip').innerHTML=seg.map(s=>`<i style="width:${s[1]/T*100}%;background:${s[0]}" title="${esc(s[2])}"></i>`).join('');
+ $('#key').innerHTML=seg.map(s=>`<span style="--c:${s[0]}">${esc(s[2])} ${esc(k(s[1]))}</span>`).join('');
+ document.querySelectorAll('[data-act=basis]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.basis));
+ $('#c-pend').setAttribute('aria-pressed',st.incPending);$('#c-pend').textContent=`Include pending variations (${k(c.pend)})`;
+ $('#c-idea').setAttribute('aria-pressed',st.incIdeas);$('#c-idea').textContent=`Include ideas (${k(c.idea)})`;
+ $('#cont-r').value=st.cont;$('#cont-v').textContent=st.cont+'%';
+}
+
+function cats(c){
+ const rows=S.cats.map(cat=>{const L=S.lines.filter(x=>x.cat===cat);const m=x=>(1+x.rate)*c.inc;
+  const LI=S.invoices.filter(i=>linked(i)&&L.some(x=>x.id===i.line));
+  return {cat,f:sum(L.map(x=>(eff(x)-linkEx(x))*m(x)))+sum(LI.map(c.iv)),o:sum(L.map(x=>x.contract*m(x))),p:sum(L.map(x=>paidOf(x)*m(x)))+sum(LI.filter(i=>i.paid).map(c.iv))}}).filter(r=>r.f||r.o);
+ const vm=(1+c.vr)*c.inc;
+ rows.push({cat:'Variations',f:sum(S.vars.filter(c.vIn).map(v=>Math.max(v.amount,paidOf(v))))*vm,o:0,p:sum(S.vars.map(paidOf))*vm});
+ {const U=S.invoices.filter(i=>!linked(i));if(U.length)rows.push({cat:'Other invoices',f:sum(U.map(c.iv)),o:0,p:sum(U.filter(x=>x.paid).map(c.iv))})}
+ const max=Math.max(...rows.map(r=>Math.max(r.f,r.o,r.p)),1);
+ $('#cats').innerHTML=rows.map(r=>{const over=r.o>0?Math.max(r.f-r.o,0):0,base=r.f-over,pp=Math.min(r.p,base);
+  return `<div class="cat"><div>${esc(r.cat)}</div><div class="t"><i style="left:0;width:${pp/max*100}%;background:var(--paid)"></i><i style="left:${pp/max*100}%;width:${Math.max(base-pp,0)/max*100}%;background:var(--rem)"></i><i style="left:${base/max*100}%;width:${over/max*100}%;background:var(--over)"></i>${r.o?`<i class="tick" style="left:calc(${r.o/max*100}% - 1px)"></i>`:''}</div><div class="num">${esc(k(r.f))}</div></div>`}).join('');
+}
+
+function paidSeries(c){
+ const ev=c.cl.filter(x=>x.paid).map(x=>({d:x.date,v:x.pay}));
+ for(const i of S.invoices)if(i.paid&&(i.paidDate||i.date))ev.push({d:i.paidDate||i.date,v:c.iv(i)});
+ ev.sort((a,b)=>a.d<b.d?-1:1);let r=0;return ev.map(e=>({t:+new Date(e.d+'T00:00'),v:r+=e.v}));
+}
+function eta(c,pts){
+ const n=c.cl.length;if(n<2||!pts.length)return null;
+ const a=Math.max(0,n-5),d1=+new Date(c.cl[n-1].date+'T00:00');
+ const d0=a>0?+new Date(c.cl[a-1].date+'T00:00'):d1-1;
+ const amt=sum(c.cl.slice(a).map(x=>x.ex))*c.inc,days=a>0?(d1-d0)/864e5:Math.max((d1-+new Date(c.cl[0].date+'T00:00'))/864e5+14,14);
+ const per=amt/Math.max(days,1);if(per<=0)return null;
+ const last=pts.at(-1);return {date:new Date(Math.max(last.t,d1)+(c.f-last.v)/per*864e5),fort:per*14};
+}
+const cumS=$('#cum');
+function drawCum(){
+ const c=calc(),W=cumS.clientWidth,H=cumS.clientHeight;if(!W)return;
+ const pts=paidSeries(c),e=eta(c,pts);
+ const t0=pts.length?pts[0].t-14*864e5:Date.now()-30*864e5,lastT=pts.length?pts.at(-1).t:Date.now();
+ const end=Math.max(e?+e.date:lastT+90*864e5,lastT+30*864e5);
+ const ymax=Math.max(c.f,c.o)*1.08,pl=W<520?44:58,pr=12,pt=14,pb=28;
+ const X=t=>pl+(t-t0)/(end-t0)*(W-pl-pr),Y=v=>pt+(1-v/ymax)*(H-pt-pb);
+ const step=ymax>2.4e6?1e6:ymax>1.2e6?5e5:2.5e5;let g='';
+ for(let v=0;v<=ymax;v+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v?'$'+(v/1e6).toFixed(v%1e6?1:0)+'m':'0'}</text>`;
+ const m=new Date(t0);m.setDate(1);m.setMonth(m.getMonth()+1);let lx=-99;
+ for(;+m<end;m.setMonth(m.getMonth()+1)){const x=X(+m);if(x-lx<(W<520?44:34))continue;lx=x;g+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${m.toLocaleDateString('en-NZ',{month:'short'})}${m.getMonth()===0?' '+String(m.getFullYear()).slice(2):''}</text>`}
+ const yf=Y(c.f),yo=Y(c.o),close=Math.abs(yf-yo)<16;
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${yo}" y2="${yo}" stroke="var(--mute)" stroke-dasharray="2 4"/><line x1="${pl}" x2="${W-pr}" y1="${yf}" y2="${yf}" stroke="var(--over)" stroke-dasharray="6 4" stroke-width="1.5"/>`;
+ g+=`<text x="${pl+6}" y="${yf-6}" font-size="12" fill="var(--over)" font-weight="600">Forecast ${esc(k(c.f))}</text><text x="${pl+6}" y="${close?yo+15:yo-6}" font-size="12" fill="var(--mute)">Original ${esc(k(c.o))}</text>`;
+ const P=[[X(t0),Y(0)],...pts.map(p=>[X(p.t),Y(p.v)])];
+ if(e)g+=`<line x1="${P.at(-1)[0]}" y1="${P.at(-1)[1]}" x2="${X(+e.date)}" y2="${yf}" stroke="var(--hv)" stroke-width="2.5" stroke-dasharray="5 5"/>`;
+ g+=`<polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`+P.slice(1).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--ink)"/>`).join('');
+ cumS.innerHTML=g;
+ $('#eta').innerHTML=e?`At the pace of recent builder's claims (about <b>${esc(k(e.fort))}</b> a fortnight) the forecast is reached around <b>${esc(e.date.toLocaleDateString('en-NZ',{month:'long',year:'numeric'}))}</b>. Yellow dashes show that path.`:'';
+}
+const ro=new ResizeObserver(drawCum);ro.observe(cumS);
+
+function attention(c){
+ const t0=today(),soon=addDays(t0,3);
+ const tdo=S.todos.filter(x=>!x.done&&x.due&&x.due<=soon).sort((a,b)=>a.due<b.due?-1:1).map(x=>`<div><b>${esc(x.text)}</b><span class="${x.due<t0?'o':''}">To do · ${x.due<t0?'overdue since ':'due '}${esc(fdate(x.due))}${x.who?' · '+esc(x.who):''}</span></div>`);
+ const L=S.lines.map(x=>({x,p:spent(x),v:eff(x)-x.contract}));
+ const ov=r=>Math.max(r.v,r.x.contract>0?r.p-r.x.contract:0);
+ const over=L.filter(r=>r.x.contract>0&&ov(r)>0.5).sort((a,b)=>ov(b)-ov(a));
+ const near=L.filter(r=>!r.x.done&&r.x.forecast>0&&r.p/r.x.forecast>=.85&&!over.includes(r));
+ const due=[...c.cl.map((x,i)=>({x,i})).filter(o=>!o.x.paid).map(o=>`<div><b>${esc(S.claims[o.i].name)} awaiting payment</b>${esc(money(o.x.pay))} · claimed ${esc(fdate(o.x.date))}</div>`),
+  ...S.invoices.filter(i=>!i.paid).map(i=>{const late=i.due&&i.due<today();return `<div><b>${esc(i.supplier||'Invoice')} ${esc(i.number)}</b><span class="${late?'o':''}">${esc(money(c.iv(i)))} · ${i.due?(late?'overdue since ':'due ')+esc(fdate(i.due)):'not yet paid'}</span></div>`})];
+ const items=[...tdo,...due,...over.map(r=>`<div><b>${esc(r.x.name)}</b><span class="o">${esc(signed(ov(r)))}</span> over the original ${esc(money(r.x.contract))}</div>`),...near.map(r=>`<div><b>${esc(r.x.name)}</b>${Math.round(r.p/r.x.forecast*100)}% paid, not marked done · ${esc(money(r.x.forecast-r.p))} left</div>`)];
+ $('#att').innerHTML=items.join('')||'<div>Nothing over budget, nearly spent or awaiting payment.</div>';
+}
+
+function table(c){
+ const n=S.claims.length-1,q=ui.q.toLowerCase();
+ $('#th-claim').textContent=S.claims[n].name;$('#th-vclaim').textContent=S.claims[n].name;
+ const ok=x=>{const p=paidOf(x);if(q&&!(x.name+' '+x.code).toLowerCase().includes(q))return false;
+  if(ui.view==='open')return !x.done;if(ui.view==='done')return x.done;if(ui.view==='watch')return x.forecast>x.contract||p>x.forecast*.85&&!x.done;return true};
+ let h='';
+ for(const cat of S.cats){const L=S.lines.filter(x=>x.cat===cat);const V=L.filter(ok);if(!V.length)continue;
+  const fo=sum(L.map(eff)),co=sum(L.map(x=>x.contract)),po=sum(L.map(spent));
+  const open=!!ui.q||ui.view!=='all'||ui.open.has(cat),gi=S.cats.indexOf(cat);
+  h+=`<tr class="cath" data-act="grp" data-v="${esc(cat)}"><td class="c-item"><button class="tg" id="g-${gi}" data-act="grp" data-v="${esc(cat)}" aria-expanded="${open}">${esc(cat)} <span class="cnt">${V.length} item${V.length>1?'s':''}</span></button></td><td class="r c-orig">${esc(money(co))}</td><td class="r c-fc">${esc(money(fo))}</td><td class="c-cl"></td><td class="c-paid">${esc(money(po))}</td><td class="r ${fo-co>0.5?'pos':fo-co<-0.5?'neg':''}">${esc(signed(fo-co))}</td><td colspan="2"></td></tr>`;
+  if(open)h+=V.map(x=>{const li=linkEx(x),p=spent(x),fe=eff(x),pct=fe>0?p/fe:p>0?1:0,v=fe-x.contract,mine=Math.abs(x.forecast-x.sched)>0.005;
+   return `<tr class="${x.done?'done':''}"><td class="c-item"><span class="code">${esc(x.code)}</span><input class="t" id="nm-${x.id}" data-t="line" data-id="${x.id}" data-f="name" value="${esc(x.name)}" aria-label="Item name" style="border-color:transparent;background:transparent;min-height:34px;width:calc(100% - 4em)"><br><select class="rate" id="rt-${x.id}" data-t="line" data-id="${x.id}" data-f="rate" aria-label="Margin rate">${[0.1,0.05,0].map(r=>`<option value="${r}"${Math.abs(x.rate-r)<1e-9?' selected':''}>${r*100}% margin</option>`).join('')}</select><span class="m-orig">Original ${esc(money(x.contract))}</span></td>
+   <td class="r c-orig">${esc(money(x.contract))}</td>
+   <td class="r c-fc" data-l="Forecast"><input class="n${mine?' mine':''}" inputmode="decimal" id="fc-${x.id}" data-t="line" data-id="${x.id}" data-f="forecast" value="${ed(x.forecast)}" aria-label="Forecast for ${esc(x.name)}" title="${mine?'Your figure — the builder\'s schedule says '+esc(money(x.sched,2)):''}"></td>
+   <td class="r c-cl" data-l="${esc(S.claims[n].name)}"><input class="n" inputmode="decimal" id="cl-${x.id}" data-t="line" data-id="${x.id}" data-f="claim" value="${x.claims[n]?ed(x.claims[n]):''}" placeholder="0.00" aria-label="This claim for ${esc(x.name)}"></td>
+   <td class="c-paid"><div class="mini ${p>x.forecast+0.5?'over':''}"><span><i style="width:${Math.min(pct,1)*100}%"></i></span>${esc(money(p))} · ${Math.round(pct*100)}%</div>${li?`<div class="code">incl. ${esc(money(li))} invoiced direct${fe>x.forecast+0.5?' · over forecast':''}</div>`:''}</td>
+   <td class="r c-var ${v>0.5?'pos':v<-0.5?'neg':''}">${esc(signed(v))}</td>
+   <td class="c-done"><input type="checkbox" class="cb" id="dn-${x.id}" data-t="line" data-id="${x.id}" data-f="done" ${x.done?'checked':''} aria-label="Done"></td>
+   <td class="c-del"><button class="x" data-act="del-line" data-id="${x.id}" aria-label="Remove ${esc(x.name)}">✕</button></td></tr>`}).join('');
+ }
+ $('#tb').innerHTML=h||'<tr><td colspan="8">No items match.</td></tr>';
+ const ga=$('#grp-all');if(ga){ga.textContent=ui.open.size<S.cats.length?'Expand all':'Collapse all';ga.disabled=!!ui.q||ui.view!=='all'}
+ document.querySelectorAll('[data-act=view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.view));
+ $('#vb').innerHTML=S.vars.map(v=>`<tr><td>${esc(v.code)}</td><td><input class="t" id="vn-${v.id}" data-t="var" data-id="${v.id}" data-f="name" value="${esc(v.name)}" aria-label="Description"></td>
+  <td class="r"><input class="n" inputmode="decimal" id="va-${v.id}" data-t="var" data-id="${v.id}" data-f="amount" value="${ed(v.amount)}" aria-label="Amount"></td>
+  <td><select id="vs-${v.id}" data-t="var" data-id="${v.id}" data-f="status" aria-label="Status">${['Approved','Pending','Idea'].map(s=>`<option${v.status===s?' selected':''}>${s}</option>`).join('')}</select></td>
+  <td class="r"><input class="n" inputmode="decimal" id="vc-${v.id}" data-t="var" data-id="${v.id}" data-f="claim" value="${v.claims[n]?ed(v.claims[n]):''}" placeholder="0.00" aria-label="This claim"></td>
+  <td class="r">${esc(money(paidOf(v)))}</td><td><button class="x" data-act="del-var" data-id="${v.id}" aria-label="Remove ${esc(v.name)}">✕</button></td></tr>`).join('');
+ const ic=INVCATS();
+ $('#ib').innerHTML=S.invoices.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(i=>`<tr><td>${esc(fdate(i.date))}</td><td><input class="t" id="is-${i.id}" data-t="inv" data-id="${i.id}" data-f="supplier" value="${esc(i.supplier)}" aria-label="Supplier"></td><td>${esc(i.number)}</td>
+  <td><input class="t" id="id-${i.id}" data-t="inv" data-id="${i.id}" data-f="desc" value="${esc(i.desc)}" aria-label="Description"></td>
+  <td><select class="ap" id="il-${i.id}" data-t="inv" data-id="${i.id}" data-f="line" aria-label="Applies to">${lineOpts(linked(i)?i.line:'')}</select></td>
+  <td class="r"><input class="n" inputmode="decimal" id="it-${i.id}" data-t="inv" data-id="${i.id}" data-f="total" value="${ed(i.ex+i.gst)}" aria-label="Total incl GST"></td>
+  <td>${esc(fdate(i.due))}</td>
+  <td><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="cb" id="ip-${i.id}" data-t="inv" data-id="${i.id}" data-f="paid" ${i.paid?'checked':''}>${i.paid?esc(fdate(i.paidDate)):'Not paid'}</label></td>
+  <td><button class="x" data-act="del-inv" data-id="${i.id}" aria-label="Remove invoice">✕</button></td></tr>`).join('')||'<tr><td colspan="9">No other invoices yet — upload one above.</td></tr>';
+ $('#th-pay').textContent=S.settings.basis==='inc'?'Payment incl. GST':'Payment excl. GST';
+ $('#cb').innerHTML=c.cl.map((x,i)=>{const t=sum(S.lines.map(l=>l.claims[i]||0))+sum(S.vars.map(v=>v.claims[i]||0));
+  return `<tr><td>${esc(S.claims[i].name)}</td><td>${esc(fdate(x.date))}</td><td class="r">${esc(money(t,2))}</td><td class="r">${esc(money(x.ex,2))}</td><td class="r">${esc(money(x.ret,2))}</td><td class="r">${esc(money(x.pay,2))}</td><td><input type="checkbox" class="cb" id="cp-${i}" data-t="claim" data-id="${i}" data-f="paid" ${x.paid?'checked':''} aria-label="Paid"></td></tr>`}).join('');
+ $('#al-cat').innerHTML=S.cats.map(c=>`<option>${esc(c)}</option>`).join('');
+ for(const f of ['gst','rate','varRate','adj']){const el=$('#s-'+f);if(document.activeElement!==el)el.value=f==='adj'?ed(S.settings[f]):S.settings[f]}
+ $('#nc-btn').textContent='Start Claim '+String(S.claims.length+1).padStart(2,'0');
+}
+
+/* ---------- schedule import ---------- */
+function mergeSchedule(r){
+ const T=JSON.parse(JSON.stringify(S)),rep={newClaims:[],revised:[],newL:[],changed:[],kept:[],missing:[],newV:[],updV:[]};
+ const n=Math.max(T.claims.length,r.claims.length);
+ r.claims.forEach((c,i)=>{const name='Claim '+String(c.n).padStart(2,'0');
+  if(T.claims[i]){T.claims[i].name=name;T.claims[i].date=c.date}
+  else{T.claims.push({name,date:c.date,paid:false});rep.newClaims.push({name,date:c.date,total:sum(r.lines.map(x=>x.claims[i]))+sum(r.vars.map(v=>v.claims[i]))})}});
+ const pad=a=>{a=a.slice();while(a.length<n)a.push(0);return a};
+ for(const c of r.cats)if(!T.cats.includes(c))T.cats.push(c);
+ const used=new Set(),same=(a,b)=>Math.abs(a-b)<0.005;
+ for(const p of r.lines){
+  const free=T.lines.filter(l=>!used.has(l));
+  const x=free.find(l=>l.code===p.code&&normName(l.name)===normName(p.name))||free.find(l=>normName(l.name)===normName(p.name))||(r.lines.filter(q=>q.code===p.code).length===1?free.find(l=>l.code===p.code&&T.lines.filter(z=>z.code===p.code).length===1):null);
+  const claims=pad(p.claims);
+  if(!x){T.lines.push({id:nid(),code:p.code,name:p.name,cat:p.cat,contract:p.contract,forecast:p.adjusted,sched:p.adjusted,claims,done:p.done,rate:T.settings.rate/100});rep.newL.push(p);continue}
+  used.add(x);
+  const mine=!same(x.forecast,x.sched);
+  if(mine){if(!same(x.sched,p.adjusted))rep.kept.push({name:p.name,yours:x.forecast,was:x.sched,now:p.adjusted})}
+  else if(!same(x.forecast,p.adjusted)){rep.changed.push({name:p.name,from:x.forecast,to:p.adjusted});x.forecast=p.adjusted}
+  if(x.claims.some((v,i)=>i<S.claims.length&&!same(v,claims[i]||0)))rep.revised.push(p.name);
+  Object.assign(x,{claims,contract:p.contract,sched:p.adjusted,done:x.done||p.done,name:p.name,cat:p.cat||x.cat});
+ }
+ for(const l of T.lines)if(!used.has(l)){l.claims=pad(l.claims);if(!/^N\d/.test(l.code)&&!rep.newL.some(p=>p.code===l.code&&p.name===l.name))rep.missing.push(l.name)}
+ for(const p of r.vars){const claims=pad(p.claims);const x=T.vars.find(v=>v.code===p.code&&v.src!=='you');
+  if(x){if(!same(x.amount,p.amount)||x.status!=='Approved')rep.updV.push({code:p.code,name:p.name,from:x.amount,to:p.amount,was:x.status});Object.assign(x,{name:p.name,amount:p.amount,claims,status:'Approved'})}
+  else{T.vars.push({id:nid(),code:p.code,name:p.name,amount:p.amount,status:'Approved',claims});rep.newV.push(p)}}
+ for(const v of T.vars)v.claims=pad(v.claims);
+ return {T,rep};
+}
+function showImport(){
+ const box=$('#imp'),m=ui.imp;if(!m){box.hidden=true;box.innerHTML='';return}box.hidden=false;
+ if(m.err){box.innerHTML=`<h3>Couldn't read that schedule</h3><p>${esc(m.err)}</p><div class="bar"><button data-act="imp-cancel">Close</button></div>`;return}
+ const {rep}=m,r=m.r,mineV=S.vars.filter(v=>v.src==='you'&&v.status!=='Approved');
+ const li=(arr,f)=>arr.length?'<ul>'+arr.map(f).join('')+'</ul>':'';
+ const chk=r.check?r.check.every(Boolean)?'<p class="ok">✓ Every claim column adds up to the schedule\'s own totals.</p>':`<p class="o">⚠ Claim columns ${r.check.map((v,i)=>v?null:i+1).filter(Boolean).join(', ')} don't add up to the schedule's totals — check those lines after importing.</p>`:'';
+ box.innerHTML=`<h3>${esc(m.file)} — ${r.claims.length} claims, ${r.lines.length} lines, ${r.vars.length} variations</h3>${chk}
+ <div class="impg">
+ <div><h4>Claims</h4>${rep.newClaims.length?li(rep.newClaims,c=>`<li><b>${esc(c.name)}</b> ${esc(fdate(c.date))} · ${esc(money(c.total,2))} ex margin — added as not yet paid</li>`):'<p>No new claims.</p>'}${rep.revised.length?`<p>Earlier claim amounts revised on: ${esc(rep.revised.join(', '))}</p>`:''}</div>
+ <div><h4>Forecasts</h4>${rep.changed.length?li(rep.changed,x=>`<li>${esc(x.name)}: ${esc(money(x.from))} → <b>${esc(money(x.to))}</b></li>`):'<p>No forecast changes from the builder.</p>'}
+  ${rep.kept.length?'<p>Your own figures kept (the builder\'s number changed):</p>'+li(rep.kept,x=>`<li>${esc(x.name)}: yours ${esc(money(x.yours))}, builder now ${esc(money(x.now))}</li>`):''}
+  ${rep.newL.length?'<p>New lines:</p>'+li(rep.newL,x=>`<li>${esc(x.code)} ${esc(x.name)} · ${esc(money(x.adjusted))}</li>`):''}
+  ${rep.missing.length?`<p>Not on the new schedule (kept): ${esc(rep.missing.join(', '))}</p>`:''}</div>
+ <div><h4>Variations</h4>${rep.newV.length?li(rep.newV,v=>`<li><b>${esc(v.code)}</b> ${esc(v.name)} · ${esc(money(v.amount,2))}${mineV.length?`<br><select data-map="${esc(v.code)}" aria-label="Replaces"><option value="">New — doesn't replace one of mine</option>${mineV.map(x=>`<option value="${x.id}">Replaces ${esc(x.code)} ${esc(x.name)}</option>`).join('')}</select>`:''}</li>`):'<p>No new variations.</p>'}
+  ${rep.updV.length?'<p>Updated:</p>'+li(rep.updV,v=>`<li>${esc(v.code)} ${esc(v.name)}: ${esc(money(v.from,2))} → ${esc(money(v.to,2))}</li>`):''}</div>
+ </div>
+ <div class="bar"><button class="pri" data-act="imp-apply">Apply update</button><button data-act="imp-cancel">Cancel</button></div>`;
+}
+async function doSchedule(f,items){
+ ui.imp={file:f.name,err:null};$('#imp').hidden=false;$('#imp').innerHTML='<p>Reading the schedule…</p>';
+ try{const r=parseSchedule(items||await pdfItems(f));const {T,rep}=mergeSchedule(r);ui.imp={file:f.name,r,T,rep}}catch(err){ui.imp={file:f.name,err:err.message||String(err)}}
+ showImport();$('#imp').scrollIntoView({block:'nearest'});
+}
+$('#up-sched').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)doSchedule(f)});
+
+/* ---------- invoices ---------- */
+function invForm(d,file){
+ const ic=INVCATS(),dup=d.number&&S.invoices.find(i=>i.number===d.number&&normName(i.supplier)===normName(d.supplier));
+ const f=document.createElement('form');f.className='invf';f.dataset.k=nid();
+ f.innerHTML=`<h3>${file?'From '+esc(file):'New invoice'}</h3>${dup?'<p class="o">⚠ An invoice with this supplier and number is already in the list.</p>':''}
+ <div class="set">
+ <label>Supplier<input class="t" name="supplier" value="${esc(d.supplier)}" required></label>
+ <label>Invoice no.<input class="t" name="number" value="${esc(d.number)}"></label>
+ <label>Invoice date<input type="date" name="date" value="${esc(d.date)}"></label>
+ <label>Due date<input type="date" name="due" value="${esc(d.due)}"></label>
+ <label>Description<input class="t" name="desc" value="${esc(d.desc)}"></label>
+ <label>Applies to<select name="line" class="ap">${lineOpts(d.line||'')}</select></label>
+ <label>Stage, if additional<select name="cat">${ic.map(s=>`<option${s===(d.cat||ic[0])?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
+ <label>Excl. GST<input class="n" name="ex" inputmode="decimal" value="${ed(d.ex)}"></label>
+ <label>GST<input class="n" name="gst" inputmode="decimal" value="${ed(d.gst)}"></label>
+ <label>Total incl. GST<input class="n" name="total" inputmode="decimal" value="${ed(d.ex+d.gst)}" readonly tabindex="-1"></label>
+ <label class="pl"><span><input type="checkbox" class="cb" name="paid"> Paid</span><input type="date" name="paidDate" value="${today()}" aria-label="Date paid"></label>
+ </div><div class="bar"><button class="pri" type="submit">Add invoice</button><button type="button" data-act="inv-x">Discard</button></div>`;
+ f.addEventListener('input',()=>{f.total.value=ed(num(f.ex.value)+num(f.gst.value))});
+ f.addEventListener('submit',e=>{e.preventDefault();const v=n=>f[n].value.trim();
+  mutate(()=>S.invoices.push({id:nid(),supplier:v('supplier'),number:v('number'),date:v('date'),due:v('due'),desc:v('desc'),cat:v('cat'),line:f.elements.line.value,ex:num(v('ex')),gst:num(v('gst')),paid:f.paid.checked,paidDate:f.paid.checked?v('paidDate'):''}));
+  toast('Added invoice '+(v('number')||v('supplier')));f.remove();if(!$('#invq form'))$('#invq').hidden=true});
+ return f;
+}
+function invPanel(){const box=$('#invq');box.hidden=false;for(const p of box.querySelectorAll(':scope>p'))p.remove();return box}
+async function doInvoices(files,pre){const box=invPanel();
+ for(const f of files){const ph=document.createElement('p');ph.textContent='Reading '+f.name+'…';box.appendChild(ph);
+  try{const d=parseInvoice((pre&&pre.get(f))||await pdfItems(f));ph.replaceWith(invForm(d,f.name))}catch(err){ph.textContent=`Couldn't read ${f.name}: ${err.message||err}. You can add it by hand.`}}
+ box.scrollIntoView({block:'nearest'});
+}
+for(const id of ['#up-inv','#up-inv2'])$(id).addEventListener('change',e=>{const files=[...e.target.files];e.target.value='';if(files.length)doInvoices(files)});
+const isSched=items=>items.some(i=>/^Claim\s*\d+\s+\d{1,2}\/\d{1,2}\/\d{2,4}/.test(i.s.trim()));
+const dz=$('#dropzone'),hasFiles=e=>!!e.dataTransfer&&[...e.dataTransfer.types].includes('Files');let dragN=0;
+document.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;dz.classList.add('drag');document.body.classList.add('dragging')});
+document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;if(--dragN<=0){dragN=0;dz.classList.remove('drag');document.body.classList.remove('dragging')}});
+document.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+document.addEventListener('drop',async e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;dz.classList.remove('drag');document.body.classList.remove('dragging');
+ const all=[...e.dataTransfer.files],files=all.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));
+ if(!files.length){toast('Only PDF files can be added');return}
+ if(files.length<all.length)toast('Skipped files that aren\'t PDFs');
+ dz.scrollIntoView({block:'start'});
+ const inv=[],pre=new Map();
+ for(const f of files){let it=null;try{it=await pdfItems(f)}catch(err){}
+  if(it&&isSched(it))await doSchedule(f,it);else{inv.push(f);if(it)pre.set(f,it)}}
+ if(inv.length)doInvoices(inv,pre);
+});
+
+/* ---------- state & saving ---------- */
+function status(){
+ $('#undo').disabled=!undo.length;
+ if(!IN_CLAUDE){$('#save').hidden=true;$('#save-state').textContent=SB.user?(SB.err?'Sync problem — see Claims page':SB.busy||SB.unsynced?'Syncing…':'Synced'):ui.lsErr?'Couldn\'t save on this device':'Saved on this device';return}
+ $('#save').disabled=!dirty||!A||readOnly;
+ $('#save-state').textContent=readOnly?'View only — changes here won\'t be kept':!A?'Saving isn\'t available in this view':dirty?'Unsaved changes':'All changes saved';
+}
+function render(){
+ const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart;
+ const c=calc();hero(c);cats(c);attention(c);table(c);todos();badges(c);drawCum();labelStack();status();
+ if(id){const el=document.getElementById(id);if(el&&el!==a){el.focus();try{if(ss!=null)el.setSelectionRange(ss,ss)}catch(e){}}}
+}
+function mutate(fn){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift();fn();dirty=true;schedule();setTimeout(render,0)}
+function saveLocal(fromRemote){if(!fromRemote)S.savedAt=Date.now();try{localStorage.setItem(LSK,JSON.stringify(S));dirty=false;ui.lsErr=false}catch(e){ui.lsErr=true}
+ if(!fromRemote&&SB.user){SB.unsynced=true;try{localStorage.setItem('kr-uns','1')}catch(e){}clearTimeout(SB.t);SB.t=setTimeout(()=>sbPush(),700)}status()}
+function schedule(){S.savedAt=Date.now();if(!IN_CLAUDE){clearTimeout(timer);timer=setTimeout(saveLocal,250);return}clearTimeout(timer);timer=setTimeout(()=>{const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='range'&&a.type!=='file'||$('#invq form'))schedule();else save()},8000)}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2400)}
+function docFor(st){const j=JSON.stringify(st).replace(/</g,'\\u003c');
+ return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Korau Road build costs</title><link href="'+FONT+'" rel="stylesheet"><style id="css">'+CSS+'</style></head><body>\n<script id="state" type="application/json">'+j+'<\/script>\n'+SHELL+'\n<div class="toast" id="toast" role="status"></div>\n<script id="code">'+CODE+'<\/script></body></html>'}
+async function save(){
+ clearTimeout(timer);if(!A||readOnly||!dirty)return;
+ $('#save-state').textContent='Saving…';
+ try{try{sessionStorage.setItem('kr-y',JSON.stringify({y:scrollY,p:ui.page}))}catch(e){}
+  await A.publish(docFor(S));dirty=false;status();
+ }catch(e){const c=e&&(e.code||e.message)||'';
+  if(/not_granted|not_writer/.test(c)){readOnly=true;status()}
+  else if(/conflict/.test(c))$('#save-state').textContent='Someone else saved first — reloading their version';
+  else $('#save-state').textContent='Couldn\'t save — try again'}
+}
+
+/* ---------- to do ---------- */
+function todos(){
+ const t0=today(),wk=addDays(t0,7),T=S.todos,openN=T.filter(x=>!x.done).length,od=T.filter(x=>!x.done&&x.due&&x.due<t0).length;
+ $('#td-sum').textContent=`${openN} open${od?`, ${od} overdue`:''} · ${T.length-openN} done.`;
+ document.querySelectorAll('[data-act=tdv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.td));
+ $('#td-people').innerHTML=[...new Set(T.map(x=>x.who).filter(Boolean))].map(w=>`<option value="${esc(w)}">`).join('');
+ const by=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.created||'')<(b.created||'')?-1:1;
+ const O=T.filter(x=>!x.done).sort(by),D=T.filter(x=>x.done).sort((a,b)=>(b.doneAt||'')<(a.doneAt||'')?-1:1);
+ const groups=[];
+ if(ui.td!=='done'){groups.push(['Overdue',O.filter(x=>x.due&&x.due<t0),'o'],['This week',O.filter(x=>x.due&&x.due>=t0&&x.due<=wk)],['Later',O.filter(x=>x.due&&x.due>wk)],['No date',O.filter(x=>!x.due)])}
+ if(ui.td!=='open')groups.push(['Done',D]);
+ const row=x=>`<li class="td${x.done?' isdone':''}"><input type="checkbox" class="cb" id="tc-${x.id}" data-t="todo" data-id="${x.id}" data-f="done" ${x.done?'checked':''} aria-label="Done">
+  <div class="tdm"><textarea class="t ghost" rows="1" id="tt-${x.id}" data-t="todo" data-id="${x.id}" data-f="text" aria-label="Task">${esc(x.text)}</textarea>
+  <div class="tdmeta"><input type="date" id="tu-${x.id}" data-t="todo" data-id="${x.id}" data-f="due" value="${esc(x.due)}" aria-label="Due date" class="${!x.done&&x.due&&x.due<t0?'late':''}"><input class="t who" list="td-people" id="tw-${x.id}" data-t="todo" data-id="${x.id}" data-f="who" value="${esc(x.who)}" placeholder="Who" aria-label="Who">${x.done&&x.doneAt?`<span class="code">Done ${esc(fdate(x.doneAt))}</span>`:''}</div></div>
+  <button class="x" data-act="del-todo" data-id="${x.id}" aria-label="Remove task">✕</button></li>`;
+ const h=groups.filter(g=>g[1].length).map(g=>`<h3 class="tdg ${g[2]||''}">${g[0]} <span>${g[1].length}</span></h3><ul class="tdl">${g[1].map(row).join('')}</ul>`).join('');
+ $('#tdl').innerHTML=h||`<p class="note">${ui.td==='done'?'Nothing ticked off yet.':'Nothing to do — add a task above.'}</p>`;
+ requestAnimationFrame(()=>document.querySelectorAll('textarea.ghost').forEach(fit));
+}
+function badges(c){
+ const t0=today(),od=S.todos.filter(x=>!x.done&&x.due&&x.due<=t0).length,uc=c.cl.filter(x=>!x.paid).length;
+ const set=(id,n)=>{const b=$(id);b.hidden=!n;b.textContent=n||''};set('#bd-todo',od);set('#bd-claims',uc);
+}
+function labelStack(){for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const th=c.closest('table').rows[0].cells[i];c.dataset.l=th?th.textContent:''}}
+$('#add-todo').addEventListener('submit',e=>{e.preventDefault();const tx=$('#td-text').value.trim();if(!tx){$('#td-text').focus();return}
+ mutate(()=>S.todos.push({id:nid(),text:tx,done:false,due:$('#td-due').value,who:$('#td-who').value.trim(),created:today(),doneAt:''}));
+ $('#td-text').value='';$('#td-due').value='';if(ui.td==='done')ui.td='open';setTimeout(()=>$('#td-text').focus(),10)});
+
+const fit=el=>{el.style.height='auto';el.style.height=el.scrollHeight+2+'px'};
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('textarea.ghost'))fit(e.target)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('textarea.ghost')){e.preventDefault();e.target.blur()}});
+window.addEventListener('resize',()=>document.querySelectorAll('textarea.ghost').forEach(fit));
+
+/* ---------- Supabase sync (GitHub copy only) ---------- */
+const SB={client:null,user:null,rev:0,by:'',at:'',busy:false,pending:false,unsynced:false,ch:null,err:'',t:null};
+let UNS=false;try{UNS=localStorage.getItem('kr-uns')==='1'}catch(e){}
+const SBJS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',ROW='korau-road',TBL='build_tracker';
+const SBURL='https://avruziculhwkmcoqhoqo.supabase.co',SBKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2cnV6aWN1bGh3a21jb3Fob3FvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDkyMzksImV4cCI6MjExMTcyNTIzOX0.lEN34wxcYMJS-GcmVrLJiN0aFFVXkVImwNTEHMRK7-s';
+function sbCfg(){let c=null;try{c=JSON.parse(localStorage.getItem('kr-sb')||'null')}catch(e){}return c||S.sync||{url:SBURL,key:SBKEY}}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Couldn\'t load the Supabase library — check your connection.'));document.head.appendChild(s)})}
+async function sbInit(){
+ const c=sbCfg();if(IN_CLAUDE||!c||!c.url||!c.key){sbUI();return}
+ try{
+  if(!window.supabase)await loadScript(SBJS);
+  SB.client=window.supabase.createClient(c.url,c.key);
+  const r=await SB.client.auth.getSession();SB.user=r.data&&r.data.session?r.data.session.user:null;
+  SB.client.auth.onAuthStateChange((ev,s)=>{const u=s?s.user:null;const was=SB.user;SB.user=u;
+   if(u&&!was)sbPull(true);if(!u&&was)sbStop();sbUI();status()});
+  if(SB.user)await sbPull(true);
+ }catch(e){SB.err=e.message||String(e)}
+ sbUI();status();
+}
+function applyRemote(r,msg){try{localStorage.removeItem('kr-uns')}catch(e){}S=r.data;migrate();SB.rev=r.rev;try{localStorage.setItem('kr-rev',String(r.rev))}catch(e){}SB.by=r.updated_by_email||'';SB.at=r.updated_at||'';SB.unsynced=false;saveLocal(true);render();if(msg)toast(msg)}
+async function sbPull(first){
+ if(!SB.client||!SB.user)return;SB.err='';
+ const {data,error}=await SB.client.from(TBL).select('data,rev,updated_at,updated_by_email').eq('id',ROW).maybeSingle();
+ if(error){SB.err=error.message;sbUI();status();return}
+ if(!data){await sbPush(true);toast('Your data is now stored in Supabase')}
+ else if(first&&(SB.unsynced||UNS)){UNS=false;let last=0;try{last=+localStorage.getItem('kr-rev')||0}catch(e){}
+  if(last===data.rev){SB.rev=data.rev;SB.unsynced=true;await sbPush();toast('Sent changes made on this device while offline')}
+  else applyRemote(data,'The shared data changed while this device was offline, so its unsent changes were replaced')}
+ else applyRemote(data,first?'Loaded the shared data':'');
+ sbSub();sbUI();status();
+}
+async function sbPush(insert,force){
+ if(!SB.client||!SB.user)return;if(SB.busy){SB.pending=true;return}
+ SB.busy=true;SB.err='';status();
+ const now=new Date().toISOString(),email=SB.user.email,mine=SB.rev;
+ let res;
+ if(insert)res=await SB.client.from(TBL).insert({id:ROW,data:S,rev:1,updated_at:now,updated_by_email:email}).select('rev,updated_at');
+ else{let q=SB.client.from(TBL).update({data:S,rev:mine+1,updated_at:now,updated_by_email:email}).eq('id',ROW);if(!force)q=q.eq('rev',mine);res=await q.select('rev,updated_at')}
+ SB.busy=false;
+ if(res.error){
+  if(insert&&res.error.code==='23505'){await sbPull()}
+  else{SB.err=/row-level security|permission/i.test(res.error.message)?'Your email isn\'t on the members list in Supabase (build_tracker_members).':res.error.message}
+ }else if(!res.data||!res.data.length){
+  if(insert){SB.err='Couldn\'t create the shared record — check you ran the setup SQL and your email is a member.'}
+  else{SB.unsynced=false;SB.pending=false;await sbPull();toast('Someone else saved first — showing their latest version. Re-enter your last change if it\'s missing.')}
+ }else{SB.rev=res.data[0].rev;SB.at=res.data[0].updated_at;SB.by=email;SB.unsynced=false;try{localStorage.setItem('kr-rev',String(SB.rev))}catch(e){}try{localStorage.removeItem('kr-uns')}catch(e){}}
+ if(SB.pending&&!SB.err){SB.pending=false;SB.unsynced=true;return sbPush()}
+ sbUI();status();
+}
+function sbSub(){if(SB.ch||!SB.client)return;
+ SB.ch=SB.client.channel('kr-'+ROW).on('postgres_changes',{event:'*',schema:'public',table:TBL,filter:'id=eq.'+ROW},p=>{
+  const r=p.new;if(!r||!r.data||r.rev<=SB.rev)return;
+  if(SB.busy||SB.unsynced)return;
+  applyRemote(r,'Updated with changes from '+(r.updated_by_email||'someone else'));sbUI();status()}).subscribe()}
+function sbStop(){if(SB.ch&&SB.client)SB.client.removeChannel(SB.ch);SB.ch=null;SB.rev=0;SB.unsynced=false}
+function sbUI(){
+ const box=$('#sb');if(!box)return;const c=sbCfg();
+ if(IN_CLAUDE){box.innerHTML='<h3>Shared database</h3><p class="note">Supabase sync runs in the GitHub copy. Pages inside Claude can\'t reach outside servers, so this copy keeps saving into the page as before.</p>';return}
+ const err=SB.err?`<p class="o">${esc(SB.err)}</p>`:'';
+ if(!c||!c.url||!c.key){box.innerHTML=`<h3>Shared database (Supabase)</h3><p class="note">Store the tracker in your Supabase project so everyone signed in sees the same numbers. Paste the project's anon public key from Supabase → Project Settings → API.</p>${err}
+  <form id="sb-cfg" class="set"><label>Project URL<input class="t" name="url" value="${esc(SBURL)}" required></label><label>Anon public key<input class="t" name="key" autocomplete="off" required></label><div class="bar" style="margin:0"><button class="pri" type="submit">Connect</button></div></form>`;return}
+ if(!SB.user){box.innerHTML=`<h3>Shared database (Supabase)</h3><p class="note">Sign in to sync with ${esc(c.url.replace(/^https:\/\//,''))}.</p>${err}
+  <form id="sb-in" class="set"><label>Email<input class="t" type="email" name="email" autocomplete="username" required></label><label>Password<input class="t" type="password" name="pw" autocomplete="current-password" required></label><div class="bar" style="margin:0"><button class="pri" type="submit">Sign in</button></div></form>`;return}
+ box.innerHTML=`<h3>Shared database (Supabase)</h3><p class="note">Signed in as <b>${esc(SB.user.email)}</b> · ${SB.busy||SB.unsynced?'syncing…':'synced'}${SB.at?` · last saved ${esc(new Date(SB.at).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short'}))}${SB.by?' by '+esc(SB.by):''}`:''}</p>${err}
+  <div class="bar"><button data-act="sb-pull">Reload shared data</button><button data-act="sb-force">Replace shared data with this copy</button><button data-act="sb-out">Sign out</button></div>`;
+}
+document.addEventListener('submit',async e=>{const f=e.target;
+ if(f.id==='sb-cfg'){e.preventDefault();const url=f.url.value.trim().replace(/\/+$/,''),key=f.key.value.trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){toast('That doesn\'t look like a Supabase project URL');return}
+  try{localStorage.setItem('kr-sb',JSON.stringify({url,key}))}catch(err){}
+  S.sync={url,key};saveLocal(true);SB.err='';await sbInit()}
+ else if(f.id==='sb-in'){e.preventDefault();const b=f.querySelector('button[type=submit]');b.disabled=true;b.textContent='Signing in…';
+  const {error}=await SB.client.auth.signInWithPassword({email:f.email.value.trim(),password:f.pw.value});
+  if(error){SB.err=error.message;sbUI()}}
+});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="sb-"]');if(!b)return;const a=b.dataset.act;
+ if(a==='sb-out'){await SB.client.auth.signOut();sbStop();SB.user=null;sbUI();status()}
+ else if(a==='sb-pull'){SB.unsynced=false;await sbPull()}
+ else if(a==='sb-force'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to replace the shared data';return}SB.unsynced=true;await sbPush(false,true);toast('Shared data replaced with this copy')}
+ else if(a==='sb-forget'){try{localStorage.removeItem('kr-sb')}catch(err){}delete S.sync;saveLocal(true);SB.client=null;SB.err='';sbUI()}
+});
+
+/* ---------- pages ---------- */
+const PAGES=['dashboard','schedule','variations','claims','todo'];
+function go(p){if(!PAGES.includes(p))p='dashboard';const ch=ui.page!==p;ui.page=p;
+ document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);
+ document.querySelectorAll('[data-go]').forEach(a=>a.setAttribute('aria-current',a.dataset.go===p?'page':'false'));
+ if(p==='dashboard')drawCum();if(p==='todo')document.querySelectorAll('textarea.ghost').forEach(fit);if(ch)scrollTo(0,0)}
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a&&a.dataset.go===ui.page){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}});
+
+/* ---------- files ---------- */
+async function download(name,data,type){
+ if(IN_CLAUDE){const D=await window.claude.use('downloads');if(!D){toast('Download isn\'t available in this view');return}try{await D.save({filename:name,data})}catch(e){toast('Download cancelled')}return}
+ const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+$('#imp-json').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.lines)||!Array.isArray(o.claims))throw new Error('not tracker data');
+  mutate(()=>{S=o;migrate()});toast('Data imported — Undo brings back what you had')}catch(err){toast('That file isn\'t data exported from this tracker')}});
+
+/* ---------- events ---------- */
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.closest('#imp,#invq'))return;
+ if(t.dataset.s){const f=t.dataset.s;mutate(()=>S.settings[f]=num(t.value));return}
+ if(!t.dataset.t)return;const n=S.claims.length-1,f=t.dataset.f;
+ if(t.dataset.t==='todo'){const o=S.todos.find(x=>x.id===t.dataset.id);if(!o)return;mutate(()=>{if(f==='done'){o.done=t.checked;o.doneAt=t.checked?today():''}else if(f==='text')o.text=t.value.trim()||o.text;else o[f]=t.value.trim()});return}
+ if(t.dataset.t==='claim'){mutate(()=>S.claims[+t.dataset.id].paid=t.checked);return}
+ if(t.dataset.t==='inv'){const o=S.invoices.find(x=>x.id===t.dataset.id);if(!o)return;
+  mutate(()=>{if(f==='paid'){o.paid=t.checked;o.paidDate=t.checked?today():''}else if(f==='total'){const tot=num(t.value),old=o.ex+o.gst;const r=old?o.gst/old:0;o.gst=+(tot*r).toFixed(2);o.ex=+(tot-o.gst).toFixed(2)}else o[f]=t.value});return}
+ const o=(t.dataset.t==='line'?S.lines:S.vars).find(x=>x.id===t.dataset.id);if(!o)return;
+ mutate(()=>{if(f==='name')o.name=t.value.trim()||o.name;else if(f==='status')o.status=t.value;else if(f==='done')o.done=t.checked;else if(f==='rate')o.rate=+t.value;else if(f==='claim')o.claims[n]=num(t.value);else o[f]=num(t.value)});
+});
+$('#cont-r').addEventListener('input',e=>{S.settings.cont=+e.target.value;dirty=true;schedule();render()});
+$('#q').addEventListener('input',e=>{ui.q=e.target.value;table(calc())});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='basis')mutate(()=>S.settings.basis=b.dataset.v);
+ else if(a==='tog')mutate(()=>S.settings[b.dataset.v]=!S.settings[b.dataset.v]);
+ else if(a==='grp'){const c=b.dataset.v,id='g-'+S.cats.indexOf(c);ui.open.has(c)?ui.open.delete(c):ui.open.add(c);keepOpen();table(calc());const g=document.getElementById(id);if(g&&b.tagName==='BUTTON')g.focus()}
+ else if(a==='grp-all'){ui.open=new Set(ui.open.size<S.cats.length?S.cats:[]);keepOpen();table(calc())}
+ else if(a==='view'){ui.view=b.dataset.v;table(calc())}
+ else if(a==='undo'&&undo.length){S=JSON.parse(undo.pop());dirty=true;schedule();render()}
+ else if(a==='tdv'){ui.td=b.dataset.v;todos()}
+ else if(a==='del-todo'){const x=S.todos.find(x=>x.id===b.dataset.id);mutate(()=>S.todos=S.todos.filter(y=>y!==x));toast('Removed task — Undo brings it back')}
+ else if(a==='export-json')download('korau-road-costs.json',JSON.stringify(S,null,1),'application/json');
+ else if(a==='export-html')download('index.html',docFor(S),'text/html');
+ else if(a==='save')save();
+ else if(a==='imp-cancel'){ui.imp=null;showImport()}
+ else if(a==='imp-apply'&&ui.imp&&ui.imp.T){const T=ui.imp.T,drop=[...document.querySelectorAll('#imp [data-map]')].map(s=>s.value).filter(Boolean);
+  const nc=ui.imp.rep.newClaims.length;mutate(()=>{S=T;S.vars=S.vars.filter(v=>!drop.includes(v.id))});ui.imp=null;showImport();
+  toast(nc?`Updated — ${nc} new claim${nc>1?'s':''} added as awaiting payment`:'Schedule applied')}
+ else if(a==='inv-manual'){const box=invPanel();box.appendChild(invForm({supplier:'',number:'',date:today(),due:'',desc:'',ex:0,gst:0}));box.querySelector('form:last-child input').focus()}
+ else if(a==='inv-x'){b.closest('form').remove();if(!$('#invq form'))$('#invq').hidden=true}
+ else if(a==='del-line'){const x=S.lines.find(x=>x.id===b.dataset.id);mutate(()=>S.lines=S.lines.filter(y=>y!==x));toast('Removed '+x.name+' — Undo brings it back')}
+ else if(a==='del-var'){const x=S.vars.find(x=>x.id===b.dataset.id);mutate(()=>S.vars=S.vars.filter(y=>y!==x));toast('Removed '+x.code+' — Undo brings it back')}
+ else if(a==='del-inv'){const x=S.invoices.find(x=>x.id===b.dataset.id);mutate(()=>S.invoices=S.invoices.filter(y=>y!==x));toast('Removed invoice — Undo brings it back')}
+ else if(a==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('Data copied')}catch(err){toast('Copy was blocked by the browser')}}
+ else if(a==='csv'){
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';const rows=[['Type','Code','Stage','Item','Original','Forecast','Paid to date','Margin %','Status',...S.claims.map(c=>c.name+' '+c.date)].map(q).join(',')];
+  for(const x of S.lines)rows.push(['Trade',x.code,x.cat,x.name,x.contract,x.forecast,paidOf(x).toFixed(2),x.rate*100,x.done?'Done':'',...S.claims.map((c,i)=>x.claims[i]||0)].map(q).join(','));
+  for(const v of S.vars)rows.push(['Variation',v.code,'Variations',v.name,'',v.amount,paidOf(v).toFixed(2),S.settings.varRate,v.status,...S.claims.map((c,i)=>v.claims[i]||0)].map(q).join(','));
+  for(const i of S.invoices)rows.push(['Invoice',i.number,i.cat,(i.supplier+' — '+i.desc+(linked(i)?' [applied to '+S.lines.find(x=>x.id===i.line).name+']':'')),'',(i.ex+i.gst).toFixed(2),i.paid?(i.ex+i.gst).toFixed(2):0,0,i.paid?'Paid '+i.paidDate:'Due '+(i.due||'')].map(q).join(','));
+  download('korau-road-costs.csv',rows.join('\n'),'text/csv')}
+});
+$('#add-line').addEventListener('submit',e=>{e.preventDefault();const nm=$('#al-name').value.trim();if(!nm){$('#al-name').focus();return}
+ const cat=$('#al-cat').value,amt=num($('#al-amt').value);
+ mutate(()=>S.lines.push({id:nid(),code:'N'+String(S.lines.filter(x=>/^N\d/.test(x.code)).length+1).padStart(2,'0'),name:nm,cat,contract:0,forecast:amt,sched:amt,claims:S.claims.map(()=>0),done:false,rate:S.settings.rate/100}));
+ $('#al-name').value='';$('#al-amt').value='';toast('Added '+nm)});
+$('#add-var').addEventListener('submit',e=>{e.preventDefault();const nm=$('#av-name').value.trim();if(!nm){$('#av-name').focus();return}
+ const mx=Math.max(0,...S.vars.filter(v=>v.src==='you').map(v=>parseInt(v.code.slice(1))||0));
+ mutate(()=>S.vars.push({id:nid(),code:'Y'+String(mx+1).padStart(2,'0'),name:nm,amount:num($('#av-amt').value),status:$('#av-st').value,src:'you',claims:S.claims.map(()=>0)}));
+ $('#av-name').value='';$('#av-amt').value='';toast('Added variation '+nm)});
+$('#add-claim').addEventListener('submit',e=>{e.preventDefault();const d=$('#nc-date').value;if(!d){$('#nc-date').focus();return}
+ const name='Claim '+String(S.claims.length+1).padStart(2,'0');
+ mutate(()=>{S.claims.push({name,date:d,paid:false});for(const x of [...S.lines,...S.vars])x.claims.push(0)});toast(name+' started — enter amounts in the "'+name+'" column')});
+window.addEventListener('beforeunload',e=>{if((dirty&&A&&!readOnly)||SB.unsynced||SB.busy){e.preventDefault();e.returnValue=''}});
+
+let back=null;try{back=JSON.parse(sessionStorage.getItem('kr-y')||'null');sessionStorage.removeItem('kr-y')}catch(e){}
+$('#data-note').textContent=IN_CLAUDE?'Changes save into this page, so anyone you share it with sees the same numbers. "Download page" gives you a standalone copy with your current data built in, ready to put on GitHub.':'This copy saves in this browser on this device. To move your data, export it and import it on the other device, or download the page with your data built in and replace the file on GitHub.';
+render();
+go(location.hash.slice(1)||(back&&back.p)||'dashboard');
+if(back)requestAnimationFrame(()=>scrollTo(0,back.y||0));
+sbInit();
+(IN_CLAUDE?window.claude.use('artifact'):Promise.resolve(null)).then(a=>{A=a;status()}).catch(()=>status());
+
+}</script></body></html>
