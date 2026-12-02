@@ -107,6 +107,7 @@ input.mine{border-color:var(--hv);box-shadow:inset 3px 0 0 var(--hv)}
 .topact{display:flex;align-items:center;gap:8px;margin-left:auto}
 .topact button{min-height:40px;padding:0 14px;background:transparent;color:#f3f4f1;border-color:#4a5156}
 .topact button.pri{background:var(--hv);color:#1b1d1c;border-color:var(--hv)}
+#sync{min-height:36px;padding:0 12px 0 26px;position:relative;font-size:14px}#sync::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#5cc48a}#sync.bad::before{background:var(--over)}
 #save-state{color:#b9bdb8;font-size:13px;white-space:nowrap}
 .panels{padding:0 max(5vw,16px)}.panels .imp{max-width:1240px;margin:16px auto 0}
 h1.ph{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 8px}
@@ -180,7 +181,7 @@ body.dragging::after{content:"Drop PDFs to add them";position:fixed;inset:12px;b
   <a href="#claims" data-go="claims"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 2.5h11v15l-2-1.3-1.8 1.3-1.7-1.3-1.7 1.3-1.8-1.3-2 1.3z"/><path d="M7.5 7h5M7.5 10.5h5"/></svg><span class="lg">Claims</span><span class="sm">Claims</span><b class="bd" id="bd-claims" hidden></b></a>
   <a href="#todo" data-go="todo"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3"/><path d="M6.5 10.2l2.4 2.4 4.8-5"/></svg><span class="lg">To do</span><span class="sm">To do</span><b class="bd" id="bd-todo" hidden></b></a>
  </nav>
- <div class="topact"><span id="save-state"></span><button data-act="undo" id="undo">Undo</button><button class="pri" data-act="save" id="save">Save</button></div>
+ <div class="topact"><span id="save-state"></span><button id="sync" class="sync" data-act="sb-pull" hidden title="Tap to check for changes">Synced</button><button data-act="undo" id="undo">Undo</button><button class="pri" data-act="save" id="save">Save</button></div>
 </div></header>
 
 <div class="panels"><div id="imp" class="imp" hidden></div><div id="invq" class="imp" hidden></div></div>
@@ -453,7 +454,7 @@ function hero(c){
  const st=S.settings,last=S.claims.at(-1);
  $('#sub').textContent=`Latest builder's claim: ${last.name}, ${fdate(last.date)}. All figures include builder's margin, ${st.basis==='inc'?'incl.':'excl.'} GST.`;
  $('#f-big').textContent=money(c.f);
- $('#f-delta').innerHTML=`<b>${esc(signed(c.f-c.o))}</b> vs original contract of ${esc(money(c.o))}${c.invT?` · includes ${esc(money(c.invT))} of other invoices`:''}`;
+ $('#f-delta').innerHTML=`<b>${esc(signed(c.f-c.o))}</b> vs original contract of ${esc(money(c.o))}${(()=>{const a=sum(S.invoices.filter(i=>!linked(i)).map(c.iv));return a?` · includes ${esc(money(a))} of invoices additional to the schedule`:''})()}`;
  const toPay=c.f-c.p,aw=c.awaitC+c.invD;
  const stats=[[money(c.p),`Paid to date · ${Math.round(c.p/c.f*100)}%`],[money(toPay),'Still to pay, incl. retentions'],[money(aw),aw?'Awaiting payment now':'Nothing awaiting payment'],[money(c.ret),'Retentions held — still owed']];
  $('#stats').innerHTML=stats.map(s=>`<div class="stat"><div class="v">${esc(s[0])}</div><div class="n">${esc(s[1])}</div></div>`).join('');
@@ -676,6 +677,7 @@ document.addEventListener('drop',async e=>{if(!hasFiles(e))return;e.preventDefau
 
 /* ---------- state & saving ---------- */
 function status(){
+ const sy=$('#sync');if(sy){sy.hidden=IN_CLAUDE||!SB.user;sy.textContent=SB.err?'Sync issue':SB.busy||SB.unsynced?'Syncing…':'Synced';sy.classList.toggle('bad',!!SB.err)}
  $('#undo').disabled=!undo.length;
  if(!IN_CLAUDE){$('#save').hidden=true;$('#save-state').textContent=SB.user?(SB.err?'Sync problem — see Claims page':SB.busy||SB.unsynced?'Syncing…':'Synced'):ui.lsErr?'Couldn\'t save on this device':'Saved on this device';return}
  $('#save').disabled=!dirty||!A||readOnly;
@@ -766,7 +768,8 @@ async function sbPull(first){
  else if(first&&(SB.unsynced||UNS)){UNS=false;let last=0;try{last=+localStorage.getItem('kr-rev')||0}catch(e){}
   if(last===data.rev){SB.rev=data.rev;SB.unsynced=true;await sbPush();toast('Sent changes made on this device while offline')}
   else applyRemote(data,'The shared data changed while this device was offline, so its unsent changes were replaced')}
- else applyRemote(data,first?'Loaded the shared data':'');
+ else if(first||data.rev!==SB.rev)applyRemote(data,first?'Loaded the shared data':'Updated with the latest shared changes');
+ SB.checked=new Date();
  sbSub();sbUI();status();
 }
 async function sbPush(insert,force){
@@ -792,6 +795,11 @@ function sbSub(){if(SB.ch||!SB.client)return;
   const r=p.new;if(!r||!r.data||r.rev<=SB.rev)return;
   if(SB.busy||SB.unsynced)return;
   applyRemote(r,'Updated with changes from '+(r.updated_by_email||'someone else'));sbUI();status()}).subscribe()}
+async function sbRefresh(){if(!SB.client||!SB.user||SB.busy)return;if(SB.unsynced)return sbPush();return sbPull()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbRefresh()});
+window.addEventListener('focus',()=>sbRefresh());window.addEventListener('online',()=>sbRefresh());
+window.addEventListener('pageshow',e=>{if(e.persisted)sbRefresh()});
+setInterval(()=>{if(document.visibilityState==='visible')sbRefresh()},45000);
 function sbStop(){if(SB.ch&&SB.client)SB.client.removeChannel(SB.ch);SB.ch=null;SB.rev=0;SB.unsynced=false}
 function sbUI(){
  const box=$('#sb');if(!box)return;const c=sbCfg();
@@ -801,7 +809,7 @@ function sbUI(){
   <form id="sb-cfg" class="set"><label>Project URL<input class="t" name="url" value="${esc(SBURL)}" required></label><label>Anon public key<input class="t" name="key" autocomplete="off" required></label><div class="bar" style="margin:0"><button class="pri" type="submit">Connect</button></div></form>`;return}
  if(!SB.user){box.innerHTML=`<h3>Shared database (Supabase)</h3><p class="note">Sign in to sync with ${esc(c.url.replace(/^https:\/\//,''))}.</p>${err}
   <form id="sb-in" class="set"><label>Email<input class="t" type="email" name="email" autocomplete="username" required></label><label>Password<input class="t" type="password" name="pw" autocomplete="current-password" required></label><div class="bar" style="margin:0"><button class="pri" type="submit">Sign in</button></div></form>`;return}
- box.innerHTML=`<h3>Shared database (Supabase)</h3><p class="note">Signed in as <b>${esc(SB.user.email)}</b> · ${SB.busy||SB.unsynced?'syncing…':'synced'}${SB.at?` · last saved ${esc(new Date(SB.at).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short'}))}${SB.by?' by '+esc(SB.by):''}`:''}</p>${err}
+ box.innerHTML=`<h3>Shared database (Supabase)</h3><p class="note">Signed in as <b>${esc(SB.user.email)}</b> · ${SB.busy||SB.unsynced?'syncing…':'synced'}${SB.checked?' · checked '+esc(SB.checked.toLocaleTimeString('en-NZ',{hour:'numeric',minute:'2-digit'})):''}${SB.at?` · last saved ${esc(new Date(SB.at).toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:'short'}))}${SB.by?' by '+esc(SB.by):''}`:''}</p>${err}
   <div class="bar"><button data-act="sb-pull">Reload shared data</button><button data-act="sb-force">Replace shared data with this copy</button><button data-act="sb-out">Sign out</button></div>`;
 }
 document.addEventListener('submit',async e=>{const f=e.target;
@@ -815,7 +823,7 @@ document.addEventListener('submit',async e=>{const f=e.target;
 });
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="sb-"]');if(!b)return;const a=b.dataset.act;
  if(a==='sb-out'){await SB.client.auth.signOut();sbStop();SB.user=null;sbUI();status()}
- else if(a==='sb-pull'){SB.unsynced=false;await sbPull()}
+ else if(a==='sb-pull'){const r=SB.rev;await sbRefresh();if(!SB.err&&SB.rev===r&&!SB.unsynced)toast('Up to date')}
  else if(a==='sb-force'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to replace the shared data';return}SB.unsynced=true;await sbPush(false,true);toast('Shared data replaced with this copy')}
  else if(a==='sb-forget'){try{localStorage.removeItem('kr-sb')}catch(err){}delete S.sync;saveLocal(true);SB.client=null;SB.err='';sbUI()}
 });
@@ -895,7 +903,8 @@ $('#add-claim').addEventListener('submit',e=>{e.preventDefault();const d=$('#nc-
 window.addEventListener('beforeunload',e=>{if((dirty&&A&&!readOnly)||SB.unsynced||SB.busy){e.preventDefault();e.returnValue=''}});
 
 let back=null;try{back=JSON.parse(sessionStorage.getItem('kr-y')||'null');sessionStorage.removeItem('kr-y')}catch(e){}
-$('#data-note').textContent=IN_CLAUDE?'Changes save into this page, so anyone you share it with sees the same numbers. "Download page" gives you a standalone copy with your current data built in, ready to put on GitHub.':'This copy saves in this browser on this device. To move your data, export it and import it on the other device, or download the page with your data built in and replace the file on GitHub.';
+const APPV='2 Dec 2026 · v8';
+$('#data-note').textContent=(IN_CLAUDE?'Changes save into this page, so anyone you share it with sees the same numbers. "Download page" gives you a standalone copy with your current data built in, ready to put on GitHub.':'This copy saves in this browser on this device. To move your data, export it and import it on the other device, or download the page with your data built in and replace the file on GitHub.')+' Page version: '+APPV+'.';
 render();
 go(location.hash.slice(1)||(back&&back.p)||'dashboard');
 if(back)requestAnimationFrame(()=>scrollTo(0,back.y||0));
